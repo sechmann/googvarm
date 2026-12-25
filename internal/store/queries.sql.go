@@ -33,6 +33,21 @@ func (q *Queries) AddContact(ctx context.Context, arg AddContactParams) error {
 	return err
 }
 
+const addProductImage = `-- name: AddProductImage :exec
+INSERT INTO product_images (name, "full", thumb) VALUES (?, ?, ?)
+`
+
+type AddProductImageParams struct {
+	Name  string `json:"name"`
+	Full  []byte `json:"full"`
+	Thumb []byte `json:"thumb"`
+}
+
+func (q *Queries) AddProductImage(ctx context.Context, arg AddProductImageParams) error {
+	_, err := q.db.ExecContext(ctx, addProductImage, arg.Name, arg.Full, arg.Thumb)
+	return err
+}
+
 const addSession = `-- name: AddSession :exec
 INSERT INTO course_sessions (course_id, position, date, start_time, end_time, note) VALUES (?, ?, ?, ?, ?, ?)
 `
@@ -127,6 +142,31 @@ func (q *Queries) CreateCourse(ctx context.Context, arg CreateCourseParams) (int
 	return id, err
 }
 
+const createProduct = `-- name: CreateProduct :one
+INSERT INTO products (category_id, name, price, description, image) VALUES (?, ?, ?, ?, ?) RETURNING id
+`
+
+type CreateProductParams struct {
+	CategoryID  int64  `json:"category_id"`
+	Name        string `json:"name"`
+	Price       string `json:"price"`
+	Description string `json:"description"`
+	Image       string `json:"image"`
+}
+
+func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, createProduct,
+		arg.CategoryID,
+		arg.Name,
+		arg.Price,
+		arg.Description,
+		arg.Image,
+	)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const deleteContacts = `-- name: DeleteContacts :exec
 DELETE FROM course_contacts WHERE course_id=?
 `
@@ -142,6 +182,23 @@ DELETE FROM courses WHERE id=?
 
 func (q *Queries) DeleteCourse(ctx context.Context, id int64) (int64, error) {
 	result, err := q.db.ExecContext(ctx, deleteCourse, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const deleteProduct = `-- name: DeleteProduct :execrows
+DELETE FROM products WHERE id=? AND category_id=?
+`
+
+type DeleteProductParams struct {
+	ID         int64 `json:"id"`
+	CategoryID int64 `json:"category_id"`
+}
+
+func (q *Queries) DeleteProduct(ctx context.Context, arg DeleteProductParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteProduct, arg.ID, arg.CategoryID)
 	if err != nil {
 		return 0, err
 	}
@@ -203,6 +260,28 @@ func (q *Queries) ListCourses(ctx context.Context, cutoff string) ([]Course, err
 	return items, nil
 }
 
+const productImage = `-- name: ProductImage :one
+SELECT "full" FROM product_images WHERE name=?
+`
+
+func (q *Queries) ProductImage(ctx context.Context, name string) ([]byte, error) {
+	row := q.db.QueryRowContext(ctx, productImage, name)
+	var full []byte
+	err := row.Scan(&full)
+	return full, err
+}
+
+const productThumb = `-- name: ProductThumb :one
+SELECT thumb FROM product_images WHERE name=?
+`
+
+func (q *Queries) ProductThumb(ctx context.Context, name string) ([]byte, error) {
+	row := q.db.QueryRowContext(ctx, productThumb, name)
+	var thumb []byte
+	err := row.Scan(&thumb)
+	return thumb, err
+}
+
 const products = `-- name: Products :many
 SELECT id, category_id, name, price, description, image FROM products WHERE category_id = ? ORDER BY id
 `
@@ -243,6 +322,15 @@ DELETE FROM login_attempts WHERE at <= unixepoch() - 900
 
 func (q *Queries) PruneAttempts(ctx context.Context) error {
 	_, err := q.db.ExecContext(ctx, pruneAttempts)
+	return err
+}
+
+const pruneProductImages = `-- name: PruneProductImages :exec
+DELETE FROM product_images WHERE name NOT IN (SELECT image FROM products)
+`
+
+func (q *Queries) PruneProductImages(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, pruneProductImages)
 	return err
 }
 
@@ -314,6 +402,37 @@ func (q *Queries) UpdateCourse(ctx context.Context, arg UpdateCourseParams) (int
 		arg.Venue,
 		arg.Notes,
 		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const updateProduct = `-- name: UpdateProduct :execrows
+UPDATE products SET name=?1, price=?2, description=?3,
+    image=coalesce(?4, image)
+WHERE id=?5 AND category_id=?6
+`
+
+type UpdateProductParams struct {
+	Name        string         `json:"name"`
+	Price       string         `json:"price"`
+	Description string         `json:"description"`
+	Image       sql.NullString `json:"image"`
+	ID          int64          `json:"id"`
+	CategoryID  int64          `json:"category_id"`
+}
+
+// A null image keeps the current one.
+func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, updateProduct,
+		arg.Name,
+		arg.Price,
+		arg.Description,
+		arg.Image,
+		arg.ID,
+		arg.CategoryID,
 	)
 	if err != nil {
 		return 0, err

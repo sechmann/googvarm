@@ -61,5 +61,5 @@ document.addEventListener('change', event => {
 });
 
 document.addEventListener('submit', event => {
-  if (event.target.matches('.delete-form') && !confirm('Slette dette kurset?')) event.preventDefault();
+  if (event.target.matches('.delete-form') && !confirm(event.target.dataset.confirm)) event.preventDefault();
 });

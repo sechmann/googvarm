@@ -1,0 +1,26 @@
+{{define "productEditor"}}
+{{$id := "product-editor-new"}}{{if .ID}}{{$id = printf "product-editor-%d" .ID}}{{end}}
+<div class="course-editor-wrap">
+  <button type="button" commandfor="{{$id}}" command="show-modal" class="{{if .ID}}btn-edit{{else}}btn-new-course{{end}}">{{if .ID}}Rediger{{else}}+ Nytt produkt{{end}}</button>
+  <dialog id="{{$id}}" class="course-editor-dialog" closedby="any" aria-labelledby="{{$id}}-heading">
+    <div class="modal-header"><h2 id="{{$id}}-heading">{{if .ID}}Rediger produkt{{else}}Nytt produkt{{end}}</h2>
+      <button type="button" class="modal-close" commandfor="{{$id}}" command="close" aria-label="Lukk">×</button>
+    </div>
+    <form method="post" enctype="multipart/form-data" class="course-form" action="/admin/produkter/{{.Slug}}{{if .ID}}/{{.ID}}{{end}}">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <label class="form-field"><span class="form-label">Navn *</span><input type="text" name="name" value="{{.Name}}" maxlength="200" required></label>
+      <label class="form-field"><span class="form-label">Pris</span><input type="text" name="price" value="{{.Price}}" maxlength="200" placeholder="Ring for pris"></label>
+      <label class="form-field"><span class="form-label">Beskrivelse</span><textarea name="description" rows="6" maxlength="5000">{{.Description}}</textarea></label>
+      <label class="form-field"><span class="form-label">{{if .Image}}Bytt bilde{{else}}Bilde{{end}} (JPEG, PNG eller WebP, maks 20 MB)</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
+      {{if .Image}}<label><input type="checkbox" name="remove_image" value="1"> Fjern bildet</label>{{end}}
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" commandfor="{{$id}}" command="close">Avbryt</button>
+        <button type="submit" class="btn-primary">Lagre</button>
+      </div>
+    </form>
+    {{if .ID}}<form method="post" class="delete-form" data-confirm="Slette dette produktet?" action="/admin/produkter/{{.Slug}}/{{.ID}}/delete">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <button type="submit" class="btn-danger">Slett produkt</button>
+    </form>{{end}}
+  </dialog>
+</div>{{end}}

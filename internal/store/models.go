@@ -59,6 +59,12 @@ type Product struct {
 	Image       string `json:"image"`
 }
 
+type ProductImage struct {
+	Name  string `json:"name"`
+	Full  []byte `json:"full"`
+	Thumb []byte `json:"thumb"`
+}
+
 type WebSession struct {
 	Token  string  `json:"token"`
 	Data   []byte  `json:"data"`

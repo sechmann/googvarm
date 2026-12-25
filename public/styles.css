@@ -216,6 +216,14 @@ article .product-image {
   display: block;
 }
 
+.product-description {
+  white-space: pre-line;
+}
+
+.product-admin-bar {
+  margin-bottom: 1.5rem;
+}
+
 article h2 {
   margin-bottom: 0.8rem;
 }
@@ -687,6 +695,16 @@ footer {
   font-family: inherit;
 }
 
+.course-form textarea {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--color-light-gray);
+  border-radius: 4px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.course-form textarea:focus,
 .course-form input:focus {
   outline: 2px solid var(--color-sienna);
   outline-offset: -1px;

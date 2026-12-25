@@ -1,0 +1,185 @@
+package main
+
+import (
+	"bytes"
+	"encoding/binary"
+	"image"
+	"image/color"
+	"image/jpeg"
+	"image/png"
+	"mime/multipart"
+	"net/http/httptest"
+	"net/url"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+func testImage(w, h int) *image.RGBA {
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+	for y := range h {
+		for x := range w {
+			c := color.RGBA{B: 255, A: 255}
+			if x < w/2 {
+				c = color.RGBA{R: 255, A: 255}
+			}
+			img.SetRGBA(x, y, c)
+		}
+	}
+	return img
+}
+
+func pngFile(t *testing.T, w, h int) []byte {
+	t.Helper()
+	var b bytes.Buffer
+	if err := png.Encode(&b, testImage(w, h)); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
+}
+
+// upload submits the form as a browser does; a nil file means none was chosen.
+func (b *browser) upload(path string, form url.Values, file []byte, want int) *httptest.ResponseRecorder {
+	b.t.Helper()
+	var body bytes.Buffer
+	m := multipart.NewWriter(&body)
+	for k, values := range form {
+		for _, v := range values {
+			_ = m.WriteField(k, v)
+		}
+	}
+	name := ""
+	if file != nil {
+		name = "photo"
+	}
+	part, _ := m.CreateFormFile("image", name)
+	_, _ = part.Write(file)
+	m.Close()
+	r := httptest.NewRequest("POST", path, &body)
+	r.Header.Set("Content-Type", m.FormDataContentType())
+	if b.cookie != nil {
+		r.AddCookie(b.cookie)
+	}
+	w := httptest.NewRecorder()
+	b.ServeHTTP(w, r)
+	if w.Code != want {
+		b.t.Fatalf("POST %s: got %d want %d: %s", path, w.Code, want, w.Body)
+	}
+	return w
+}
+
+func TestProductForms(t *testing.T) {
+	b := fresh(t)
+	const public, admin = "/products/skinnfeller", "/admin/produkter/skinnfeller"
+	if strings.Contains(b.get(public), "product-editor") {
+		t.Fatal("editor shown to visitors")
+	}
+	b.upload(admin, url.Values{"name": {"X"}}, nil, 403)
+	token := b.login()
+	b.upload(admin, url.Values{"name": {"X"}}, nil, 403)
+	contains(t, b.get(public), "+ Nytt produkt", "Rediger produkt", "Slett produkt")
+
+	form := url.Values{"_csrf": {token}, "name": {"Ny fell"}, "price": {""}, "description": {"Linje 1\r\nLinje 2"}}
+	for key, invalid := range map[string]string{"name": " ", "price": strings.Repeat("x", 201), "description": strings.Repeat("x", 5001)} {
+		original := form.Get(key)
+		form.Set(key, invalid)
+		contains(t, b.upload(admin, form, nil, 400).Body.String(), "Kunne ikke lagre produktet", `href="`+public+`"`)
+		form.Set(key, original)
+	}
+	b.upload(admin, form, []byte("not an image"), 400)
+	b.upload(admin, form, make([]byte, maxUpload), 413)
+	b.upload("/admin/produkter/missing", form, nil, 404)
+	b.upload(admin+"/9999", form, nil, 404)
+
+	location := b.upload(admin, form, pngFile(t, 2000, 1000), 303).Header().Get("Location")
+	id, ok := strings.CutPrefix(location, public+"#product-")
+	if !ok {
+		t.Fatal(location)
+	}
+	contains(t, b.get(public), "Ny fell", "Linje 1\nLinje 2")
+	image1 := b.uploadedImage(public)
+	for file, width := range map[string]int{image1: fullSize, thumb(image1): thumbSize} {
+		w := b.request("GET", file, nil, 200)
+		img, err := jpeg.Decode(w.Body)
+		if err != nil || img.Bounds().Dx() != width || img.Bounds().Dy() != width/2 {
+			t.Fatal(file, err)
+		}
+		contains(t, w.Header().Get("Cache-Control"), "immutable")
+	}
+
+	// A product can only be changed through its own category.
+	b.upload("/admin/produkter/babyposer/"+id, form, nil, 404)
+	b.request("POST", "/admin/produkter/babyposer/"+id+"/delete", form, 404)
+
+	form.Set("name", "Endret fell")
+	form.Set("price", "100,-")
+	b.upload(admin+"/"+id, form, nil, 303)
+	contains(t, b.get(public), "Endret fell", "100,-", image1)
+
+	b.upload(admin+"/"+id, form, pngFile(t, 10, 10), 303)
+	image2 := b.uploadedImage(public)
+	b.request("GET", image1, nil, 404)
+	b.request("GET", image2, nil, 200)
+
+	form.Set("remove_image", "1")
+	b.upload(admin+"/"+id, form, nil, 303)
+	b.request("GET", image2, nil, 404)
+	form.Del("remove_image")
+
+	b.upload(admin+"/"+id, form, pngFile(t, 10, 10), 303)
+	b.request("POST", admin+"/"+id+"/delete", form, 303)
+	b.request("POST", admin+"/"+id+"/delete", form, 404)
+	if strings.Contains(b.get(public), "Endret fell") {
+		t.Fatal("not deleted")
+	}
+	var n int
+	if err := b.app.db.QueryRow("SELECT count(*) FROM product_images").Scan(&n); err != nil || n != 0 {
+		t.Fatal(err, n)
+	}
+}
+
+func (b *browser) uploadedImage(path string) string {
+	b.t.Helper()
+	m := regexp.MustCompile(`data-image="(/products/uploads/[^"]+)"`).FindStringSubmatch(b.get(path))
+	if m == nil {
+		b.t.Fatal("no uploaded image")
+	}
+	return m[1]
+}
+
+func TestImageOrientation(t *testing.T) {
+	var b bytes.Buffer
+	if err := jpeg.Encode(&b, testImage(80, 40), nil); err != nil {
+		t.Fatal(err)
+	}
+	// Orientation 6: rotate 90° clockwise, so the red left half ends up on top.
+	exif := []byte("Exif\x00\x00MM\x00\x2a\x00\x00\x00\x08\x00\x01\x01\x12\x00\x03\x00\x00\x00\x01\x00\x06\x00\x00\x00\x00\x00\x00")
+	raw := append([]byte{0xff, 0xd8, 0xff, 0xe1}, binary.BigEndian.AppendUint16(nil, uint16(len(exif)+2))...)
+	raw = append(append(raw, exif...), b.Bytes()[2:]...)
+	full, _, err := productImages(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	img, err := jpeg.Decode(bytes.NewReader(full))
+	if err != nil || img.Bounds().Dx() != 40 || img.Bounds().Dy() != 80 {
+		t.Fatal(err, img.Bounds())
+	}
+	r, _, blue, _ := img.At(20, 10).RGBA()
+	if r < blue {
+		t.Fatal("rotated the wrong way")
+	}
+	// Truncated metadata must not panic.
+	for i := range raw[:60] {
+		jpegOrientation(raw[:i])
+	}
+}
+
+func TestImageFormats(t *testing.T) {
+	raw, err := web.ReadFile("public/products/3-1.webp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = productImages(raw); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -46,8 +46,23 @@ func (a *application) post(next http.HandlerFunc, admin bool) http.HandlerFunc {
 			http.Error(w, "Krever admin-pålogging.", 403)
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
-		if err := r.ParseForm(); err != nil {
+		limit := int64(1 << 20)
+		if admin {
+			limit = maxUpload
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
+		err := r.ParseForm()
+		if err == nil {
+			// Large files spill to temporary files, which net/http removes.
+			if err = r.ParseMultipartForm(1 << 20); errors.Is(err, http.ErrNotMultipart) {
+				err = nil
+			}
+		}
+		if tooLarge := (*http.MaxBytesError)(nil); errors.As(err, &tooLarge) {
+			http.Error(w, "Skjemaet eller bildet er for stort.", 413)
+			return
+		}
+		if err != nil {
 			http.Error(w, "Ugyldig skjema.", 400)
 			return
 		}

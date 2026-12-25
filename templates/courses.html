@@ -80,7 +80,7 @@
         <button type="submit" class="btn-primary">Lagre</button>
       </div>
     </form>
-    {{if .ID}}<form method="post" class="delete-form" action="/admin/kurs/{{.ID}}/delete">
+    {{if .ID}}<form method="post" class="delete-form" data-confirm="Slette dette kurset?" action="/admin/kurs/{{.ID}}/delete">
       <input type="hidden" name="_csrf" value="{{.CSRF}}">
       <button type="submit" class="btn-danger">Slett kurs</button>
     </form>{{end}}

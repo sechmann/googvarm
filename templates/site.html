@@ -21,7 +21,7 @@
     {{else if eq .View "login"}}{{template "login" .}}
     {{else if eq .View "static"}}<h1>{{.Title}}</h1><p>Innhold kommer snart.</p>
     {{else}}<div class="error-page"><h1>{{.Title}}</h1><p>{{.Message}}</p>
-      {{if eq .View "invalid"}}<a href="/side/kurs">Tilbake til kursene</a>{{else}}<a href="/">Tilbake til forsiden</a>{{end}}</div>
+      {{if eq .View "invalid"}}<a href="{{.Return}}">Tilbake</a>{{else}}<a href="/">Tilbake til forsiden</a>{{end}}</div>
     {{end}}
   </main>
   {{if .Sidebar}}</div>{{end}}
@@ -66,10 +66,12 @@
 
 {{define "products"}}
 <h1>{{.Title}}</h1>
-{{range .Products}}<article>
+{{if .Admin}}<div class="product-admin-bar">{{template "productEditor" (productEditor . emptyProduct)}}</div>{{end}}
+{{range .Products}}<article id="product-{{.ID}}">
   {{if .Image}}<div class="product-image-wrap"><button class="lightbox-trigger" type="button" aria-label="Vis stort bilde: {{.Name}}" data-image="/products/{{.Image}}" commandfor="lightbox" command="show-modal">
     <img class="product-image lightbox-thumb" width="400" height="300" loading="lazy" src="/products/{{thumb .Image}}" alt="{{.Name}}">
   </button></div>{{end}}
-  <h2>{{.Name}}</h2><p class="price">{{or .Price "Ring for pris"}}</p>{{if .Description}}<p>{{.Description}}</p>{{end}}
+  <h2>{{.Name}}</h2><p class="price">{{or .Price "Ring for pris"}}</p>{{if .Description}}<p class="product-description">{{.Description}}</p>{{end}}
+  {{if $.Admin}}{{template "productEditor" (productEditor $ .)}}{{end}}
 </article>{{else}}<p>Ingen produkter</p>{{end}}
 <dialog id="lightbox" closedby="any" aria-label="Stort bilde"><button class="lightbox-trigger" commandfor="lightbox" command="close" aria-label="Lukk"><img class="lightbox-full" alt=""></button></dialog>{{end}}

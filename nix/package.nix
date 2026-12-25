@@ -10,7 +10,7 @@ buildGoModule {
       ../go.mod ../go.sum ../db/migrations ../db/seed.json ../templates ../public
     ];
   };
-  vendorHash = "sha256-V/xqUcfeKPMfVYC9nH9smmI/MoOX8W/Fk1MK/4XC5J0=";
+  vendorHash = "sha256-NpIJJSEYfDG7jO9CpfWPhFNxe4gYTdouoWZWioVoD24=";
   env.CGO_ENABLED = 0;
   ldflags = [ "-s" "-w" ];
   meta.mainProgram = "googvarm";

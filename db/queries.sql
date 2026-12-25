@@ -4,6 +4,30 @@ SELECT * FROM categories WHERE slug = ?;
 -- name: Products :many
 SELECT * FROM products WHERE category_id = ? ORDER BY id;
 
+-- name: CreateProduct :one
+INSERT INTO products (category_id, name, price, description, image) VALUES (?, ?, ?, ?, ?) RETURNING id;
+
+-- name: UpdateProduct :execrows
+-- A null image keeps the current one.
+UPDATE products SET name=sqlc.arg(name), price=sqlc.arg(price), description=sqlc.arg(description),
+    image=coalesce(sqlc.narg(image), image)
+WHERE id=sqlc.arg(id) AND category_id=sqlc.arg(category_id);
+
+-- name: DeleteProduct :execrows
+DELETE FROM products WHERE id=? AND category_id=?;
+
+-- name: AddProductImage :exec
+INSERT INTO product_images (name, "full", thumb) VALUES (?, ?, ?);
+
+-- name: ProductImage :one
+SELECT "full" FROM product_images WHERE name=?;
+
+-- name: ProductThumb :one
+SELECT thumb FROM product_images WHERE name=?;
+
+-- name: PruneProductImages :exec
+DELETE FROM product_images WHERE name NOT IN (SELECT image FROM products);
+
 -- name: ListCourses :many
 SELECT c.* FROM courses c JOIN course_sessions s ON s.course_id = c.id
 WHERE EXISTS (SELECT 1 FROM course_sessions active WHERE active.course_id = c.id AND active.date >= sqlc.arg(cutoff))

@@ -40,9 +40,13 @@ func newApp(db *sql.DB, cfg config) (*application, error) {
 	funcs := template.FuncMap{
 		"shortDate":    shortDate,
 		"last":         func(i int, dates []string) bool { return i == len(dates)-1 },
-		"thumb":        func(filename string) string { return strings.TrimSuffix(filename, ".webp") + ".thumb.webp" },
+		"thumb":        thumb,
 		"emptyContact": func() contact { return contact{Kind: "email"} },
+		"emptyProduct": func() store.Product { return store.Product{} },
 		"editor":       func(p page, c course) editorView { return editorView{c, p.CSRF, p.ShowPast} },
+		"productEditor": func(p page, v store.Product) productEditorView {
+			return productEditorView{v, p.CSRF, p.Slug}
+		},
 	}
 	views, err := template.New("site").Funcs(funcs).ParseFS(web, "templates/*.html")
 	if err != nil {
@@ -100,14 +104,19 @@ type editorView struct {
 	ShowPast bool
 }
 
+type productEditorView struct {
+	store.Product
+	CSRF, Slug string
+}
+
 type page struct {
-	View, Title, Message, Return, Path, CSRF, Today string
-	Admin, ShowPast                                 bool
-	Nav                                             []section
-	Sidebar                                         []link
-	Products                                        []store.Product
-	Seasons                                         []season
-	New                                             course
+	View, Title, Message, Return, Path, CSRF, Today, Slug string
+	Admin, ShowPast                                       bool
+	Nav                                                   []section
+	Sidebar                                               []link
+	Products                                              []store.Product
+	Seasons                                               []season
+	New                                                   course
 }
 
 func (a *application) render(w http.ResponseWriter, r *http.Request, status int, p page) {
@@ -165,6 +174,9 @@ func (a *application) routes() http.Handler {
 	pages.HandleFunc("POST /admin/kurs", a.post(a.saveCourse, true))
 	pages.HandleFunc("POST /admin/kurs/{id}", a.post(a.saveCourse, true))
 	pages.HandleFunc("POST /admin/kurs/{id}/delete", a.post(a.deleteCourse, true))
+	pages.HandleFunc("POST /admin/produkter/{slug}", a.post(a.saveProduct, true))
+	pages.HandleFunc("POST /admin/produkter/{slug}/{id}", a.post(a.saveProduct, true))
+	pages.HandleFunc("POST /admin/produkter/{slug}/{id}/delete", a.post(a.deleteProduct, true))
 	pages.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { a.failure(w, r, sql.ErrNoRows) })
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
@@ -193,6 +205,7 @@ func (a *application) routes() http.Handler {
 		}
 		return nil
 	})
+	mux.HandleFunc("GET /products/uploads/{file}", a.productImage)
 	mux.Handle("/", a.sessions.LoadAndSave(pages))
 	protected := http.NewCrossOriginProtection().Handler(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -207,20 +220,6 @@ func (a *application) routes() http.Handler {
 	})
 }
 
-func (a *application) products(w http.ResponseWriter, r *http.Request) {
-	q := store.New(a.db)
-	cat, err := q.Category(r.Context(), r.PathValue("slug"))
-	if err != nil {
-		a.failure(w, r, err)
-		return
-	}
-	products, err := q.Products(r.Context(), cat.ID)
-	if err != nil {
-		a.failure(w, r, err)
-		return
-	}
-	a.render(w, r, 200, page{View: "products", Title: cat.Name, Products: products})
-}
 func (a *application) courses(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().In(a.cfg.zone)
 	today := now.Format(time.DateOnly)
@@ -239,7 +238,7 @@ func (a *application) courses(w http.ResponseWriter, r *http.Request) {
 func (a *application) saveCourse(w http.ResponseWriter, r *http.Request) {
 	c, err := parseCourse(r.PostForm)
 	if err != nil {
-		a.render(w, r, 400, page{Title: "Kunne ikke lagre kurset", View: "invalid", Message: err.Error()})
+		a.render(w, r, 400, page{Title: "Kunne ikke lagre kurset", View: "invalid", Return: "/side/kurs", Message: err.Error()})
 		return
 	}
 	if raw := r.PathValue("id"); raw != "" {

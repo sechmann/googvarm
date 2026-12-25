@@ -59,6 +59,9 @@ Admin sessions and login attempts are not transferred.
 - `web.go` contains routes, navigation and templates' view data; `auth.go`
   handles SCS sessions, CSRF and login. `courses.go` validates ordinary form
   fields with go-playground/validator and saves the related rows together.
+  `products.go` does the same for products; `images.go` turns uploads (JPEG,
+  PNG or WebP, max 20 MB) into a full-size and a thumbnail JPEG, stored in the
+  `product_images` table and so included in database backups.
   `database.go` handles migration and initial data. `public/site.js` enhances
   native dialogs and adds or removes form rows.
 
