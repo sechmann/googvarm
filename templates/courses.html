@@ -1,0 +1,99 @@
+{{define "courses"}}
+<h1>Kurs</h1>
+<p class="kurs-intro">På skinnfellkurs kan du sy deg en stor eller liten skinnfell til seng, sofa eller kanskje en hengekøye. Puter, gyngestolteppe / skinnpose, vuggefell, vest, tøfler, votter, boa, lue eller pulsvarmere kan også lages. Noen lager også forkle, vesker, bamser … og litt av hvert. Ta kontakt med de ulike lagene for påmelding.</p>
+<div class="kurs-filter-bar">
+  {{if .ShowPast}}<a class="kurs-filter-link kurs-filter-link--active" href="/side/kurs">✓ Viser tidligere kurs — skjul</a>
+  {{else}}<a class="kurs-filter-link" href="/side/kurs?vis=tidligere">Vis tidligere kurs →</a>{{end}}
+</div>
+{{range .Seasons}}
+<section class="kurs-season"><h2>{{.Year}}</h2>
+  <div class="kurs-list">
+  {{range .Courses}}
+    <article class="kurs-row" id="course-{{.ID}}">
+      <div class="kurs-dates">
+        {{range .Groups $.Today}}
+        <div class="kurs-date-group{{if .Past}} kurs-date-group--past{{end}}">
+          {{$dates := .Dates}}{{range $i,$date := .Dates}}{{if $i}}{{if last $i $dates}} og {{else}}, {{end}}{{end}}<span class="kurs-date{{if lt $date $.Today}} kurs-date--past{{end}}">{{shortDate $date}}</span>{{end}}
+          <span class="kurs-time">{{.Time}}</span>
+        </div>{{end}}
+      </div>
+      <div class="kurs-main">
+        <div class="kurs-title">{{.Title}}</div>
+        {{with .Arranger}}<div class="kurs-arranger">{{.}}</div>{{end}}
+        {{with .Venue}}<div class="kurs-venue">{{.}}</div>{{end}}
+        {{with .Contacts}}<div class="kurs-contact">{{range .}}
+          {{if .Href}}<a class="kurs-contact-item" {{if eq .Kind "phone"}}href="tel:{{.Href}}"{{else}}href="{{.Href}}"{{end}} {{if eq .Kind "link"}}target="_blank" rel="noopener"{{end}}>{{or .Label .Value}}</a>
+          {{else}}<span class="kurs-contact-item">{{or .Label .Value}}</span>{{end}}
+        {{end}}</div>{{end}}
+        {{with .Notes}}<div class="kurs-notes">{{.}}</div>{{end}}
+      </div>
+      <div class="kurs-row-right"><div class="kurs-duration">{{.Duration}}</div>
+        {{if $.Admin}}{{template "editor" (editor $ .)}}{{end}}
+      </div>
+    </article>
+  {{end}}
+  </div>
+</section>
+{{else}}<p class="kurs-empty">Ingen kurs å vise.</p>{{end}}
+{{if .Admin}}
+  <div class="kurs-admin-bar">{{template "editor" (editor . .New)}}</div>
+  <template id="new-contact">{{template "contactRow" emptyContact}}</template>
+{{end}}
+{{end}}
+
+{{define "editor"}}
+{{$id := "course-editor-new"}}{{if .ID}}{{$id = printf "course-editor-%d" .ID}}{{end}}
+<div class="course-editor-wrap">
+  <button type="button" commandfor="{{$id}}" command="show-modal" class="{{if .ID}}btn-edit{{else}}btn-new-course{{end}}">{{if .ID}}Rediger{{else}}+ Nytt kurs{{end}}</button>
+  <dialog id="{{$id}}" class="course-editor-dialog" closedby="any" aria-labelledby="{{$id}}-heading">
+    <div class="modal-header"><h2 id="{{$id}}-heading">{{if .ID}}Rediger kurs{{else}}Nytt kurs{{end}}</h2>
+      <button type="button" class="modal-close" commandfor="{{$id}}" command="close" aria-label="Lukk">×</button>
+    </div>
+    <form method="post" class="course-form" action="/admin/kurs{{if .ID}}/{{.ID}}{{end}}">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      {{if .ShowPast}}<input type="hidden" name="vis" value="tidligere">{{end}}
+      <label class="form-field"><span class="form-label">Tittel *</span><input type="text" name="title" value="{{.Title}}" maxlength="200" required></label>
+      <div class="form-row form-row-2col">
+        <label class="form-field"><span class="form-label">Varighet</span><input type="text" name="duration" value="{{.Duration}}" maxlength="500"></label>
+        <label class="form-field"><span class="form-label">Arrangør</span><input type="text" name="arranger" value="{{.Arranger}}" maxlength="500"></label>
+      </div>
+      <label class="form-field"><span class="form-label">Sted</span><input type="text" name="venue" value="{{.Venue}}" maxlength="500"></label>
+      <label class="form-field"><span class="form-label">Notater</span><input type="text" name="notes" value="{{.Notes}}" maxlength="500"></label>
+      <fieldset class="sessions-fieldset"><legend>Datoer *</legend>
+        {{range .Sessions}}
+        <div class="session-row">
+          <input type="date" name="date" class="session-date" aria-label="Dato" value="{{.Date}}" required>
+          <input type="time" name="from" class="session-from" aria-label="Fra" value="{{.From}}" required>
+          <span class="session-sep">–</span>
+          <input type="time" name="to" class="session-to" aria-label="Til (valgfri)" value="{{.To}}">
+          <input type="text" name="note" class="session-note" aria-label="Merknad" placeholder="note (f.eks. *)" maxlength="500" value="{{.Note}}">
+          <button type="button" class="btn-remove-row" aria-label="Fjern økt" {{if eq (len $.Sessions) 1}}disabled{{end}}>✕</button>
+        </div>{{end}}
+        <button type="button" class="btn-add-row" data-add="session">+ Legg til økt</button>
+      </fieldset>
+      <fieldset class="contacts-fieldset"><legend>Kontakter</legend>
+        {{range .Contacts}}{{template "contactRow" .}}{{end}}
+        <button type="button" class="btn-add-row" data-add="contact">+ Legg til kontakt</button>
+      </fieldset>
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" commandfor="{{$id}}" command="close">Avbryt</button>
+        <button type="submit" class="btn-primary">Lagre</button>
+      </div>
+    </form>
+    {{if .ID}}<form method="post" class="delete-form" action="/admin/kurs/{{.ID}}/delete">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <button type="submit" class="btn-danger">Slett kurs</button>
+    </form>{{end}}
+  </dialog>
+</div>{{end}}
+
+{{define "contactRow"}}<div class="contact-row">
+  <select name="kind" class="contact-kind" aria-label="Type">
+    <option value="email" {{if eq .Kind "email"}}selected{{end}}>E-post</option>
+    <option value="phone" {{if eq .Kind "phone"}}selected{{end}}>Telefon</option>
+    <option value="link" {{if eq .Kind "link"}}selected{{end}}>Lenke</option>
+  </select>
+  <input type="text" name="value" value="{{.Value}}" class="contact-value" placeholder="verdi" maxlength="300" aria-label="Verdi" required>
+  <input type="text" name="label" value="{{.Label}}" class="contact-label" placeholder="etikett" maxlength="300" aria-label="Etikett" {{if ne .Kind "link"}}hidden{{end}}>
+  <button type="button" class="btn-remove-row" aria-label="Fjern kontakt">✕</button>
+</div>{{end}}

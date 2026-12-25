@@ -1,0 +1,923 @@
+:root {
+  --color-brick-red: rgb(193, 49, 53);
+  --color-sienna: rgb(146, 73, 51);
+  --color-dark-olive-green: rgb(77, 48, 39);
+  --color-black: rgb(43, 36, 33);
+  --color-dark-gray: rgb(71, 59, 54);
+  --color-gray: rgb(117, 102, 94);
+  --color-light-gray: rgb(240, 233, 221);
+  --color-off-white: rgb(251, 248, 241);
+  --color-warm-white: rgb(253, 251, 247);
+}
+
+/* Cross-document View Transitions: smooth crossfade between pages.
+   Browsers without support fall back to instant navigation. */
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
+::selection {
+  background-color: var(--color-sienna);
+  color: var(--color-warm-white);
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: var(--color-black);
+  background-color: var(--color-off-white);
+  margin: 0;
+  padding: 0;
+  line-height: 1.7;
+}
+
+.header-bar {
+  background-color: var(--color-light-gray);
+  display: flex;
+  justify-content: center;
+  gap: 2rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  color: var(--color-dark-olive-green);
+  font-style: italic;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+.header-bar a {
+  color: var(--color-dark-olive-green);
+  text-decoration: none;
+  border-bottom: 1px dotted rgba(77, 48, 39, 0.4);
+  transition: color 0.3s ease, border-color 0.3s ease;
+}
+
+.header-bar a:hover {
+  color: var(--color-sienna);
+  border-color: var(--color-sienna);
+}
+
+.logo {
+  text-align: center;
+  padding: 1rem;
+  background-color: var(--color-off-white);
+}
+
+.logo img {
+  max-width: 100%;
+  height: auto;
+}
+
+nav {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1.5rem 3rem;
+  padding: 1.5rem 1rem;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--color-light-gray);
+  background-color: var(--color-off-white);
+}
+
+nav a {
+  text-decoration: none;
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--color-gray);
+  font-weight: 600;
+  transition: color 0.3s ease;
+  padding-bottom: 0.3rem;
+}
+
+nav a:hover, nav a:focus {
+  color: var(--color-sienna);
+  border-bottom: 1px solid var(--color-sienna);
+}
+
+.page-with-sidebar {
+  display: flex;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  gap: 3rem;
+}
+
+.sidebar {
+  flex: 0 0 220px;
+  background-color: var(--color-light-gray);
+  padding: 2rem 1.5rem;
+
+  border-radius: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  margin: 3rem 0;
+}
+
+.sidebar a {
+  display: block;
+  padding: 0.4rem 0.5rem;
+  text-decoration: none;
+  color: var(--color-dark-gray);
+  font-size: 0.95rem;
+  font-weight: 400;
+  border-radius: 2px;
+  line-height: 1.6;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  transition: color 0.3s ease, padding-left 0.3s ease;
+}
+
+.sidebar a:hover {
+  color: var(--color-sienna);
+  padding-left: 0.8rem;
+}
+
+.page-with-sidebar main {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  padding: 3rem 0 5rem;
+}
+
+main {
+  margin: 0 auto;
+  max-width: 850px;
+  padding: 3rem 1.5rem 5rem;
+}
+
+h1, h2, h3 {
+  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--color-dark-olive-green);
+  margin-top: 0;
+  line-height: 1.25;
+  font-weight: normal;
+}
+
+h1 {
+  font-size: 2.8rem;
+  margin-bottom: 1.8rem;
+}
+
+h2 {
+  font-size: 1.9rem;
+  margin-bottom: 1.2rem;
+}
+
+.thumbnail-row {
+  display: flex;
+  gap: 1.2rem;
+  margin-bottom: 3.5rem;
+  justify-content: center;
+}
+
+.thumbnail-row img {
+  max-height: 200px;
+  width: auto;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--color-light-gray);
+}
+
+article {
+  background: var(--color-warm-white);
+  padding: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(77, 48, 39, 0.05);
+  margin-bottom: 2.5rem;
+  transition: box-shadow 0.3s ease;
+}
+
+article:hover {
+  box-shadow: 0 6px 16px rgba(77, 48, 39, 0.07);
+}
+
+article .product-image-wrap {
+  max-width: 400px;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 6px;
+  margin-bottom: 1.5rem;
+  background-color: var(--color-light-gray);
+}
+
+article .product-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+article h2 {
+  margin-bottom: 0.8rem;
+}
+
+article .price {
+  color: var(--color-brick-red);
+  font-weight: 600;
+  font-size: 1.3rem;
+  margin-top: 0;
+  margin-bottom: 1.2rem;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  letter-spacing: 0.02em;
+}
+
+footer {
+  text-align: center;
+  padding: 3rem 2rem;
+  color: var(--color-dark-gray);
+  font-size: 0.95rem;
+  border-top: 2px solid var(--color-light-gray);
+  background-color: var(--color-off-white);
+}
+
+.error-page {
+  text-align: center;
+  padding: 5rem 1.5rem;
+}
+
+.error-page h1 {
+  color: var(--color-sienna);
+}
+
+.error-page p {
+  font-size: 1.2rem;
+  color: var(--color-gray);
+  margin-bottom: 2.5rem;
+}
+
+.error-page a {
+  color: var(--color-brick-red);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(193, 49, 53, 0.4);
+  padding-bottom: 0.1rem;
+  transition: color 0.3s ease, border-color 0.3s ease;
+}
+
+.error-page a:hover {
+  color: var(--color-sienna);
+  border-color: var(--color-sienna);
+}
+
+/* === Contact page === */
+
+.contact-intro {
+  font-size: 1.1rem;
+  color: var(--color-dark-gray);
+  margin-bottom: 2.5rem;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+}
+
+.contact-card {
+  background: var(--color-warm-white);
+  padding: 2rem 2.5rem;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(77, 48, 39, 0.05);
+  margin-bottom: 2.5rem;
+}
+
+.contact-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: 2rem;
+  row-gap: 0.6rem;
+  margin: 0;
+}
+
+.contact-list dt {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  color: var(--color-gray);
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  align-self: center;
+}
+
+.contact-list dd {
+  margin: 0;
+  font-size: 1.05rem;
+  align-self: center;
+}
+
+.contact-list a {
+  color: var(--color-brick-red);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(193, 49, 53, 0.35);
+  padding-bottom: 0.05rem;
+  transition: color 0.3s ease, border-color 0.3s ease;
+}
+
+.contact-list a:hover {
+  color: var(--color-sienna);
+  border-color: var(--color-sienna);
+}
+
+.contact-map {
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(77, 48, 39, 0.05);
+  background: var(--color-light-gray);
+  aspect-ratio: 4 / 3;
+  max-width: 720px;
+}
+
+.contact-map iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+@media (max-width: 520px) {
+  .contact-card {
+    padding: 1.5rem;
+  }
+  .contact-list {
+    grid-template-columns: 1fr;
+    row-gap: 0.2rem;
+  }
+  .contact-list dt {
+    margin-top: 0.6rem;
+  }
+  .contact-list dt:first-child {
+    margin-top: 0;
+  }
+}
+
+/* === Kurs page === */
+
+.kurs-intro {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  color: var(--color-dark-gray);
+  font-size: 1.05rem;
+  margin-bottom: 2.5rem;
+  max-width: 60ch;
+}
+
+.kurs-season {
+  margin-bottom: 3rem;
+}
+
+.kurs-season h2 {
+  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--color-sienna);
+  font-size: 1.6rem;
+  margin: 0 0 1.2rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--color-light-gray);
+  letter-spacing: 0.05em;
+}
+
+.kurs-list {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.kurs-row {
+  background: var(--color-warm-white);
+  padding: 1rem 1.25rem;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(77, 48, 39, 0.04);
+  margin-bottom: 0;
+  display: grid;
+  grid-template-columns: 14rem 1fr auto;
+  gap: 1.25rem;
+  align-items: start;
+  transition: box-shadow 0.2s ease;
+}
+
+.kurs-row:hover {
+  box-shadow: 0 4px 12px rgba(77, 48, 39, 0.08);
+}
+
+.kurs-dates {
+  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--color-dark-olive-green);
+  font-size: 0.95rem;
+  line-height: 1.4;
+  padding-top: 0.1rem;
+}
+
+.kurs-main {
+  min-width: 0;
+}
+
+.kurs-title {
+  font-weight: 600;
+  color: var(--color-black);
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
+.kurs-arranger {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  color: var(--color-gray);
+  font-size: 0.9rem;
+  margin-top: 0.1rem;
+}
+
+.kurs-venue {
+  color: var(--color-dark-gray);
+  font-size: 0.9rem;
+  margin-top: 0.3rem;
+}
+
+.kurs-contact {
+  margin-top: 0.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: 0.88rem;
+}
+
+.kurs-contact-item {
+  color: var(--color-brick-red);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(193, 49, 53, 0.3);
+  padding-bottom: 0.05rem;
+  transition: color 0.3s ease, border-color 0.3s ease;
+}
+
+.kurs-contact-item:hover {
+  color: var(--color-sienna);
+  border-color: var(--color-sienna);
+}
+
+.kurs-notes {
+  color: var(--color-gray);
+  font-style: italic;
+  font-size: 0.85rem;
+  margin-top: 0.4rem;
+}
+
+.kurs-duration {
+  align-self: start;
+  background: var(--color-light-gray);
+  color: var(--color-dark-olive-green);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .kurs-row {
+    grid-template-columns: 1fr auto;
+    gap: 0.5rem 1rem;
+  }
+  .kurs-dates {
+    grid-column: 1 / -1;
+    color: var(--color-sienna);
+    font-weight: 600;
+  }
+}
+
+/* === Course admin / modal === */
+
+/* Filter bar */
+.kurs-filter-bar {
+  margin: 0.5rem 0 1.5rem;
+}
+
+.kurs-filter-link {
+  display: inline-block;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid rgba(160, 82, 45, 0.4);
+  color: var(--color-sienna);
+  text-decoration: none;
+  font-size: 0.88rem;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.kurs-filter-link:hover {
+  background: var(--color-sienna);
+  color: white;
+}
+
+.kurs-filter-link--active {
+  background: var(--color-sienna);
+  color: white;
+}
+
+/* Past-session strikethrough */
+.kurs-date-group {
+  display: block;
+  line-height: 1.5;
+}
+
+.kurs-date {
+  display: inline;
+}
+
+.kurs-date--past {
+  text-decoration: line-through;
+  color: var(--color-gray);
+}
+
+.kurs-date-group--past {
+  text-decoration: line-through;
+  color: var(--color-gray);
+}
+
+.kurs-date-group--past .kurs-date,
+.kurs-date-group--past .kurs-time {
+  text-decoration: inherit;
+  color: inherit;
+}
+
+.kurs-row-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.kurs-admin-bar {
+  margin-top: 1.5rem;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.kurs-empty {
+  color: var(--color-gray);
+  font-style: italic;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+.btn-edit {
+  background: transparent;
+  color: var(--color-sienna);
+  border: 1px solid rgba(160, 82, 45, 0.4);
+  border-radius: 4px;
+  padding: 0.2rem 0.7rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.btn-edit:hover {
+  background: var(--color-sienna);
+  color: white;
+}
+
+.btn-new-course {
+  background: var(--color-dark-olive-green);
+  color: white;
+  border: none;
+  border-radius: 4px;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  transition: background 0.2s ease;
+}
+
+.btn-new-course:hover {
+  background: var(--color-sienna);
+}
+
+/* Native <dialog> as modal — open/close via Invoker Commands API
+   (command='show-modal' / command='close'). Browser handles backdrop,
+   focus trap, ESC, top-layer. */
+.course-editor-dialog {
+  background: white;
+  border-radius: 8px;
+  border: none;
+  padding: 0;
+  width: 100%;
+  max-width: 640px;
+  max-height: calc(100dvh - 4rem);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  margin: auto;
+  overflow-y: auto;
+  color: inherit;
+}
+
+.course-editor-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.course-editor-wrap {
+  display: inline-block;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--color-light-gray);
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  color: var(--color-sienna);
+  font-size: 1.3rem;
+}
+
+.modal-close {
+  background: transparent;
+  border: none;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--color-gray);
+  padding: 0 0.4rem;
+}
+
+.modal-close:hover {
+  color: var(--color-brick-red);
+}
+
+.course-form {
+  padding: 1.25rem 1.5rem;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.form-row {
+  display: grid;
+}
+
+.form-row-2col {
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.form-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-dark-gray);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.course-form input[type="text"],
+.course-form input[type="date"] {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--color-light-gray);
+  border-radius: 4px;
+  font-size: 0.95rem;
+  font-family: inherit;
+}
+
+.course-form input:focus {
+  outline: 2px solid var(--color-sienna);
+  outline-offset: -1px;
+  border-color: transparent;
+}
+
+.contacts-fieldset,
+.sessions-fieldset {
+  border: 1px solid var(--color-light-gray);
+  border-radius: 4px;
+  padding: 0.75rem 1rem;
+  margin: 0;
+}
+
+.contacts-fieldset legend,
+.sessions-fieldset legend {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-dark-gray);
+  padding: 0 0.4rem;
+}
+
+.contact-row {
+  display: grid;
+  grid-template-columns: 7rem 1fr auto;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+  align-items: center;
+}
+
+.contact-row:has(.contact-label:not([hidden])) {
+  grid-template-columns: 7rem 1fr 1fr auto;
+}
+
+.session-row {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) auto auto auto 1fr auto;
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+  align-items: center;
+}
+
+/* The row just added with "Legg til økt": tinted, with a short pulse. */
+.session-row--new {
+  background: #fff6d6;
+  box-shadow: 0 0 0 0.3rem #fff6d6;
+  border-radius: 4px;
+  animation: session-row-pulse 1.2s ease-out;
+}
+
+@keyframes session-row-pulse {
+  from { background: #ffe38a; box-shadow: 0 0 0 0.3rem #ffe38a; }
+  to   { background: #fff6d6; box-shadow: 0 0 0 0.3rem #fff6d6; }
+}
+
+.session-sep {
+  color: var(--color-gray);
+  padding: 0 0.1rem;
+}
+
+.session-row input[type="date"],
+.session-row input[type="time"],
+.session-row input[type="text"],
+.contact-row select,
+.contact-row input {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--color-light-gray);
+  border-radius: 3px;
+  font-size: 0.88rem;
+  font-family: inherit;
+  min-width: 0;
+}
+
+.btn-add-row {
+  background: transparent;
+  border: 1px dashed var(--color-light-gray);
+  border-radius: 4px;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+  color: var(--color-dark-gray);
+  cursor: pointer;
+  margin-top: 0.4rem;
+  font-family: inherit;
+}
+
+.btn-add-row:hover {
+  background: var(--color-warm-white);
+  border-color: var(--color-sienna);
+  color: var(--color-sienna);
+}
+
+.btn-remove-row {
+  background: transparent;
+  border: none;
+  color: var(--color-gray);
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 0.2rem 0.5rem;
+  border-radius: 3px;
+  line-height: 1;
+}
+
+.btn-remove-row:hover:not(:disabled) {
+  background: var(--color-brick-red);
+  color: white;
+}
+
+.btn-remove-row:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-light-gray);
+}
+
+.btn-primary,
+.btn-secondary,
+.btn-danger {
+  padding: 0.45rem 1rem;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  border: 1px solid transparent;
+  transition: background 0.2s ease;
+}
+
+.btn-primary {
+  background: var(--color-dark-olive-green);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: var(--color-sienna);
+}
+
+.btn-secondary {
+  background: white;
+  color: var(--color-dark-gray);
+  border-color: var(--color-light-gray);
+}
+
+.btn-secondary:hover {
+  background: var(--color-warm-white);
+}
+
+.btn-danger {
+  background: white;
+  color: var(--color-brick-red);
+  border-color: rgba(193, 49, 53, 0.4);
+}
+
+.btn-danger:hover {
+  background: var(--color-brick-red);
+  color: white;
+}
+
+.delete-form {
+  padding: 0 1.5rem 1.25rem;
+  display: flex;
+  justify-content: flex-start;
+}
+
+@media (max-width: 600px) {
+  .form-row-2col {
+    grid-template-columns: 1fr;
+  }
+  .contact-row, .contact-row:has(.contact-label:not([hidden])) {
+    grid-template-columns: 1fr;
+  }
+  .session-row {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .session-sep { display: none; }
+}
+
+/* The thumbnail is a real <button>, so it is reachable and usable by keyboard. */
+.lightbox-trigger {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: zoom-in;
+}
+
+.lightbox-trigger:focus-visible {
+  outline: 3px solid var(--color-sienna);
+  outline-offset: 2px;
+}
+
+.lightbox-thumb {
+  transition: opacity 0.2s ease;
+}
+
+.lightbox-trigger:hover .lightbox-thumb {
+  opacity: 0.85;
+}
+
+#lightbox {
+  border: none;
+  padding: 0;
+  background: none;
+}
+#lightbox .lightbox-trigger { cursor: zoom-out; }
+#lightbox::backdrop {
+  background: rgba(43, 36, 33, 0.92);
+  animation: lightbox-fade-in 0.2s ease;
+}
+
+@keyframes lightbox-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.lightbox-full {
+  max-width: 90vw;
+  max-height: 90vh;
+  object-fit: contain;
+  border-radius: 4px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.4);
+}
+.login-error {
+  color: var(--color-brick-red);
+  font-weight: bold;
+}

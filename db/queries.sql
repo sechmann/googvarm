@@ -1,0 +1,49 @@
+-- name: Category :one
+SELECT * FROM categories WHERE slug = ?;
+
+-- name: Products :many
+SELECT * FROM products WHERE category_id = ? ORDER BY id;
+
+-- name: ListCourses :many
+SELECT c.* FROM courses c JOIN course_sessions s ON s.course_id = c.id
+WHERE EXISTS (SELECT 1 FROM course_sessions active WHERE active.course_id = c.id AND active.date >= sqlc.arg(cutoff))
+GROUP BY c.id
+ORDER BY min(s.date), c.id;
+
+-- name: Sessions :many
+SELECT * FROM course_sessions WHERE course_id = ? ORDER BY date, position;
+
+-- name: Contacts :many
+SELECT * FROM course_contacts WHERE course_id = ? ORDER BY position;
+
+-- name: CreateCourse :one
+INSERT INTO courses (title, duration, arranger, venue, notes) VALUES (?, ?, ?, ?, ?) RETURNING id;
+
+-- name: UpdateCourse :execrows
+UPDATE courses SET title=?, duration=?, arranger=?, venue=?, notes=? WHERE id=?;
+
+-- name: DeleteCourse :execrows
+DELETE FROM courses WHERE id=?;
+
+-- name: DeleteSessions :exec
+DELETE FROM course_sessions WHERE course_id=?;
+
+-- name: DeleteContacts :exec
+DELETE FROM course_contacts WHERE course_id=?;
+
+-- name: AddSession :exec
+INSERT INTO course_sessions (course_id, position, date, start_time, end_time, note) VALUES (?, ?, ?, ?, ?, ?);
+
+-- name: AddContact :exec
+INSERT INTO course_contacts (course_id, position, kind, value, label) VALUES (?, ?, ?, ?, ?);
+
+-- name: PruneAttempts :exec
+DELETE FROM login_attempts WHERE at <= unixepoch() - 900;
+
+-- name: ReserveAttempt :one
+INSERT INTO login_attempts (ip, at) SELECT CAST(sqlc.arg(ip) AS TEXT), unixepoch()
+WHERE (SELECT count(*) FROM login_attempts WHERE ip = sqlc.arg(ip) AND at > unixepoch() - 900) < 5
+RETURNING id;
+
+-- name: ForgetAttempt :exec
+DELETE FROM login_attempts WHERE id=?;

@@ -1,0 +1,75 @@
+{{define "layout"}}<!doctype html>
+<html lang="nb-NO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} - Go' og varm</title>
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="preload" href="/logo.svg" as="image">
+  <script defer src="/site.js"></script>
+</head>
+<body>
+  <div class="header-bar"><span>92 62 12 97</span><span>TIR/TOR 10:00-18:00</span><a href="https://goo.gl/maps/g26t1xp4ph33bN4G7">Ulvedalsveien 150, 2020 Skedsmokorset</a></div>
+  <div class="logo"><img src="/logo.svg" fetchpriority="high" alt="Go og varm" width="346" height="125"></div>
+  <nav>{{range .Nav}}<a href="{{.Path}}">{{.Label}}</a>{{end}}</nav>
+  {{if .Sidebar}}<div class="page-with-sidebar"><aside class="sidebar">{{range .Sidebar}}<a href="{{.Path}}">{{.Label}}</a>{{end}}</aside>{{end}}
+  <main>
+    {{if eq .View "home"}}{{template "home" .}}
+    {{else if eq .View "contact"}}{{template "contact" .}}
+    {{else if eq .View "products"}}{{template "products" .}}
+    {{else if eq .View "courses"}}{{template "courses" .}}
+    {{else if eq .View "login"}}{{template "login" .}}
+    {{else if eq .View "static"}}<h1>{{.Title}}</h1><p>Innhold kommer snart.</p>
+    {{else}}<div class="error-page"><h1>{{.Title}}</h1><p>{{.Message}}</p>
+      {{if eq .View "invalid"}}<a href="/side/kurs">Tilbake til kursene</a>{{else}}<a href="/">Tilbake til forsiden</a>{{end}}</div>
+    {{end}}
+  </main>
+  {{if .Sidebar}}</div>{{end}}
+  <footer>
+  {{if .Admin}}<span class="auth-status">Logget inn som admin · </span>
+    <form class="auth-form" method="post" action="/logout">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="return" value="{{.Path}}">
+      <button class="auth-link" type="submit">Logg ut</button>
+    </form>
+  {{else}}<a class="auth-link" href="/login?return={{.Path}}">Logg inn</a>{{end}}
+  </footer>
+</body></html>{{end}}
+
+{{define "login"}}
+<h1>Logg inn</h1>
+{{if .Message}}<p class="login-error" role="alert">{{.Message}}</p>{{else}}<p>Logg inn som administrator.</p>{{end}}
+<form class="login-form" method="post" action="/login">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <input type="hidden" name="return" value="{{.Return}}">
+  <label class="form-field"><span class="form-label">Passord</span><input type="password" name="password" autocomplete="current-password" required autofocus></label>
+  <button type="submit">Logg inn</button>
+</form>{{end}}
+
+{{define "home"}}
+<div class="thumbnail-row">
+  <img src="/front1.thumb.webp" alt=""><img src="/front2.thumb.webp" alt=""><img src="/front3.thumb.webp" alt=""><img src="/front4.thumb.webp" alt="">
+</div>
+<p><strong>Velkommen til gårdsbutikken Go' og varm på Søndre Holm.</strong></p>
+<p>Her selges norske saueskinn og skinnfeller, ull og silke til toving, filting og spinning, alpakkagarn fra Du Store Alpakka, ullgarn fra bl.a. Leine Merino, Askeladden og Hillesvåg, mønster, knapper, ulltøy, ullsåler og mye annet rart!</p>
+<p>På hjemmesiden vises bare et lite utvalg. Skinnfeller sys på bestilling.</p>
+<p>Åpent tirsdag og torsdag kl. 10.00-18.00.</p>{{end}}
+
+{{define "contact"}}
+<h1>Kontakt</h1>
+<p class="contact-intro">Gårdsbutikken er åpen tirsdag og torsdag kl. 10–18, eller etter avtale.</p>
+<div class="contact-card"><dl class="contact-list">
+  <dt>Adresse</dt><dd><a href="https://goo.gl/maps/g26t1xp4ph33bN4G7">Ulvedalsveien 150, 2020 Skedsmokorset</a></dd>
+  <dt>Telefon</dt><dd><a href="tel:+4792621297">+47 92 62 12 97</a></dd>
+  <dt>E-post</dt><dd><a href="mailto:britha@googvarm.no">britha@googvarm.no</a></dd>
+</dl></div>
+<div class="contact-map"><iframe loading="lazy" allowfullscreen title="Kart til Go' og varm" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1993.7296390127085!2d11.019723316378501!3d60.01955698190563!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x46417bdb2283474f%3A0xbb01973e73d25540!2sGo%27%20og%20varm!5e0!3m2!1sen!2sno!4v1618352577898!5m2!1sen!2sno"></iframe></div>{{end}}
+
+{{define "products"}}
+<h1>{{.Title}}</h1>
+{{range .Products}}<article>
+  {{if .Image}}<div class="product-image-wrap"><button class="lightbox-trigger" type="button" aria-label="Vis stort bilde: {{.Name}}" data-image="/products/{{.Image}}" commandfor="lightbox" command="show-modal">
+    <img class="product-image lightbox-thumb" width="400" height="300" loading="lazy" src="/products/{{thumb .Image}}" alt="{{.Name}}">
+  </button></div>{{end}}
+  <h2>{{.Name}}</h2><p class="price">{{or .Price "Ring for pris"}}</p>{{if .Description}}<p>{{.Description}}</p>{{end}}
+</article>{{else}}<p>Ingen produkter</p>{{end}}
+<dialog id="lightbox" closedby="any" aria-label="Stort bilde"><button class="lightbox-trigger" commandfor="lightbox" command="close" aria-label="Lukk"><img class="lightbox-full" alt=""></button></dialog>{{end}}

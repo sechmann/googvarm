@@ -1,0 +1,30 @@
+[tools]
+go = "1.26"
+"ubi:sqlc-dev/sqlc" = "1.30.0"
+
+[tasks.generate]
+run = "sqlc generate"
+
+[tasks.build]
+run = "go build -trimpath -o dist/googvarm ."
+
+[tasks.dev]
+depends = ["build"]
+run = """
+set -eu
+if [ -z "${DB_PATH:-}" ] && [ -f db/googvarm.db ] && [ ! -e db/googvarm-go.db ]; then
+  dist/googvarm -import db/googvarm.db -db db/googvarm-go.db
+fi
+if [ -z "${ADMIN_PASSWORD_HASH:-}" ]; then
+  ADMIN_PASSWORD_HASH=$(printf '%s' 'dev-admin-password' | dist/googvarm -hash-password)
+  export ADMIN_PASSWORD_HASH
+  echo 'Using development password: dev-admin-password' >&2
+fi
+COOKIE_SECURE=0 exec dist/googvarm
+"""
+
+[tasks.start]
+run = "dist/googvarm"
+
+[tasks.test]
+run = "go test ./..."

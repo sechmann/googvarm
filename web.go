@@ -1,0 +1,278 @@
+package main
+
+import (
+	"bytes"
+	"database/sql"
+	"embed"
+	"errors"
+	"fmt"
+	"html/template"
+	"io/fs"
+	"log"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/alexedwards/scs/sqlite3store"
+	"github.com/alexedwards/scs/v2"
+	"googvarm/internal/store"
+)
+
+//go:embed public templates/*.html
+var web embed.FS
+
+type config struct {
+	hash          string
+	secure, proxy bool
+	ttl           time.Duration
+	zone          *time.Location
+}
+type application struct {
+	db        *sql.DB
+	cfg       config
+	sessions  *scs.SessionManager
+	templates *template.Template
+	close     func()
+}
+
+func newApp(db *sql.DB, cfg config) (*application, error) {
+	funcs := template.FuncMap{
+		"shortDate":    shortDate,
+		"last":         func(i int, dates []string) bool { return i == len(dates)-1 },
+		"thumb":        func(filename string) string { return strings.TrimSuffix(filename, ".webp") + ".thumb.webp" },
+		"emptyContact": func() contact { return contact{Kind: "email"} },
+		"editor":       func(p page, c course) editorView { return editorView{c, p.CSRF, p.ShowPast} },
+	}
+	views, err := template.New("site").Funcs(funcs).ParseFS(web, "templates/*.html")
+	if err != nil {
+		return nil, err
+	}
+	sm := scs.New()
+	sm.Lifetime = cfg.ttl
+	sm.Cookie.Name = "gv_session"
+	sm.Cookie.Secure = cfg.secure
+	sm.Cookie.HttpOnly = true
+	sm.Cookie.Persist = true
+	if cfg.secure {
+		sm.Cookie.Name = "__Host-gv_session"
+	}
+	backend := sqlite3store.NewWithConfig(db, sqlite3store.Config{TableName: "web_sessions", CleanUpInterval: time.Hour})
+	sm.Store = backend
+	return &application{db: db, cfg: cfg, sessions: sm, templates: views, close: backend.StopCleanup}, nil
+}
+
+type link struct{ Label, Path string }
+type section struct {
+	link
+	Children []link
+}
+
+var nav = []section{
+	{link{"Hjem", "/"}, nil},
+	{link{"Saueskinn", "/products/saueskinn"}, []link{{"Vask av saueskinn", "/side/vask-av-saueskinn"}, {"Prisliste saueskinn", "/side/prisliste-saueskinn"}}},
+	{link{"Skinnprodukter", "/skinnprodukter"}, []link{{"Skinnfeller", "/products/skinnfeller"}, {"Babyposer", "/products/babyposer"}, {"Vuggefell", "/products/vuggefell"}, {"Diverse", "/products/diverse"}}},
+	{link{"Ull til toving", "/products/ull-til-toving"}, []link{{"Prisliste ull til toving", "/side/prisliste-ull-til-toving"}}},
+	{link{"Alpakkagarn", "/alpakkagarn"}, []link{{"Alpakkagarn", "/products/alpakkagarn"}, {"Oppskrifter", "/side/alpakka-oppskrifter"}, {"Prisliste alpakkagarn", "/side/prisliste-alpakkagarn"}}},
+	{link{"Ullgarn", "/side/prisliste-ullgarn"}, nil},
+	{link{"Ullsåler", "/products/ullsaler"}, nil},
+	{link{"Ullundertøy", "/ullundertoy"}, []link{{"Trøyer, longser, luer og votter", "/side/troyer-longser-luer-og-votter"}, {"Vask av ullundertøy", "/side/vask-av-ullundertoy"}}},
+	{link{"Kurs", "/side/kurs"}, nil}, {link{"Kontakt", "/kontakt"}, nil},
+}
+
+func navigation(path string) (string, []link) {
+	for _, s := range nav {
+		if s.Path == path {
+			return s.Label, s.Children
+		}
+		for _, child := range s.Children {
+			if child.Path == path {
+				return child.Label, s.Children
+			}
+		}
+	}
+	return "", nil
+}
+
+type editorView struct {
+	course
+	CSRF     string
+	ShowPast bool
+}
+
+type page struct {
+	View, Title, Message, Return, Path, CSRF, Today string
+	Admin, ShowPast                                 bool
+	Nav                                             []section
+	Sidebar                                         []link
+	Products                                        []store.Product
+	Seasons                                         []season
+	New                                             course
+}
+
+func (a *application) render(w http.ResponseWriter, r *http.Request, status int, p page) {
+	p.Nav = nav
+	_, p.Sidebar = navigation(r.URL.Path)
+	p.Path = localPath(r.URL.RequestURI())
+	p.Admin = a.sessions.GetBool(r.Context(), "admin")
+	p.CSRF = a.sessions.GetString(r.Context(), "csrf")
+	var b bytes.Buffer
+	if err := a.templates.ExecuteTemplate(&b, "layout", p); err != nil {
+		log.Print(err)
+		http.Error(w, "Noe gikk galt.", 500)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Speculation-Rules", `"/speculation.json"`)
+	w.WriteHeader(status)
+	_, _ = b.WriteTo(w)
+}
+func (a *application) failure(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, sql.ErrNoRows) {
+		a.render(w, r, 404, page{Title: "Siden finnes ikke", View: "error"})
+		return
+	}
+	log.Printf("%s %s: %v", r.Method, r.URL.Path, err)
+	a.render(w, r, 500, page{Title: "Beklager!", View: "error", Message: "Noe gikk galt. Prøv igjen senere."})
+}
+
+func (a *application) routes() http.Handler {
+	pages := http.NewServeMux()
+	pages.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { a.render(w, r, 200, page{Title: "Hjem", View: "home"}) })
+	pages.HandleFunc("GET /kontakt", func(w http.ResponseWriter, r *http.Request) {
+		a.render(w, r, 200, page{Title: "Kontakt", View: "contact"})
+	})
+	pages.HandleFunc("GET /side/kurs", a.courses)
+	pages.HandleFunc("GET /side/{slug}", func(w http.ResponseWriter, r *http.Request) {
+		title, _ := navigation(r.URL.Path)
+		if title == "" {
+			a.failure(w, r, sql.ErrNoRows)
+			return
+		}
+		a.render(w, r, 200, page{Title: title, View: "static"})
+	})
+	pages.HandleFunc("GET /products/{slug}", a.products)
+	for _, s := range nav {
+		if len(s.Children) > 0 && !strings.Contains(s.Path[1:], "/") {
+			pages.Handle("GET "+s.Path, http.RedirectHandler(s.Children[0].Path, 302))
+		}
+	}
+	pages.Handle("GET /saueskinn", http.RedirectHandler("/products/saueskinn", 301))
+	pages.Handle("GET /toving", http.RedirectHandler("/products/ull-til-toving", 301))
+	pages.HandleFunc("GET /login", a.loginForm)
+	pages.HandleFunc("POST /login", a.post(a.login, false))
+	pages.HandleFunc("POST /logout", a.post(a.logout, true))
+	pages.HandleFunc("POST /admin/kurs", a.post(a.saveCourse, true))
+	pages.HandleFunc("POST /admin/kurs/{id}", a.post(a.saveCourse, true))
+	pages.HandleFunc("POST /admin/kurs/{id}/delete", a.post(a.deleteCourse, true))
+	pages.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { a.failure(w, r, sql.ErrNoRows) })
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		var n int
+		if err := a.db.QueryRowContext(r.Context(), "SELECT count(*) FROM initialization").Scan(&n); err != nil || n != 1 {
+			http.Error(w, "db unavailable", 503)
+			return
+		}
+		fmt.Fprintln(w, "ok")
+	})
+	// Register exact asset URLs only: product pages share the /products prefix.
+	assets, _ := fs.Sub(web, "public")
+	files := http.FileServerFS(assets)
+	fs.WalkDir(assets, ".", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() {
+			mux.HandleFunc("GET /"+path, func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Cache-Control", "public, no-cache")
+				if path == "speculation.json" {
+					w.Header().Set("Content-Type", "application/speculationrules+json")
+				}
+				files.ServeHTTP(w, r)
+			})
+		}
+		return nil
+	})
+	mux.Handle("/", a.sessions.LoadAndSave(pages))
+	protected := http.NewCrossOriginProtection().Handler(mux)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src https://www.google.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")
+		h.Set("Cache-Control", "private, no-store")
+		protected.ServeHTTP(w, r)
+	})
+}
+
+func (a *application) products(w http.ResponseWriter, r *http.Request) {
+	q := store.New(a.db)
+	cat, err := q.Category(r.Context(), r.PathValue("slug"))
+	if err != nil {
+		a.failure(w, r, err)
+		return
+	}
+	products, err := q.Products(r.Context(), cat.ID)
+	if err != nil {
+		a.failure(w, r, err)
+		return
+	}
+	a.render(w, r, 200, page{View: "products", Title: cat.Name, Products: products})
+}
+func (a *application) courses(w http.ResponseWriter, r *http.Request) {
+	now := time.Now().In(a.cfg.zone)
+	today := now.Format(time.DateOnly)
+	past := r.URL.Query().Get("vis") == "tidligere"
+	cutoff := ""
+	if !past {
+		cutoff = now.AddDate(0, 0, -7).Format(time.DateOnly)
+	}
+	list, err := seasons(r.Context(), a.db, cutoff)
+	if err != nil {
+		a.failure(w, r, err)
+		return
+	}
+	a.render(w, r, 200, page{View: "courses", Title: "Kurs", Today: today, ShowPast: past, Seasons: list, New: course{Sessions: []session{{Date: today, From: "10:00", To: "15:00"}}}})
+}
+func (a *application) saveCourse(w http.ResponseWriter, r *http.Request) {
+	c, err := parseCourse(r.PostForm)
+	if err != nil {
+		a.render(w, r, 400, page{Title: "Kunne ikke lagre kurset", View: "invalid", Message: err.Error()})
+		return
+	}
+	if raw := r.PathValue("id"); raw != "" {
+		c.ID, err = strconv.ParseInt(raw, 10, 64)
+		if err != nil || c.ID < 1 {
+			a.failure(w, r, sql.ErrNoRows)
+			return
+		}
+	}
+	if err = c.save(r.Context(), a.db); err != nil {
+		a.failure(w, r, err)
+		return
+	}
+	target := "/side/kurs"
+	if r.PostForm.Get("vis") == "tidligere" {
+		target += "?vis=tidligere"
+	}
+	http.Redirect(w, r, fmt.Sprintf("%s#course-%d", target, c.ID), 303)
+}
+func (a *application) deleteCourse(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id < 1 {
+		a.failure(w, r, sql.ErrNoRows)
+		return
+	}
+	n, err := store.New(a.db).DeleteCourse(r.Context(), id)
+	if err != nil {
+		a.failure(w, r, err)
+		return
+	}
+	if n == 0 {
+		a.failure(w, r, sql.ErrNoRows)
+		return
+	}
+	http.Redirect(w, r, "/side/kurs", 303)
+}

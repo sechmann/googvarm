@@ -1,0 +1,18 @@
+# Go and Nix build outputs
+/dist/
+/googvarm
+/result
+/result-*
+
+# Local SQLite data and temporary imports
+/db/*.db
+/db/*.db-shm
+/db/*.db-wal
+/db/*.db-journal
+/db/.googvarm-*/
+
+# Local configuration and editor files
+.env
+.env.local
+.idea/
+.DS_Store

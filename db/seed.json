@@ -1,0 +1,1200 @@
+{
+  "categories": [
+    {
+      "id": 1,
+      "name": "Saueskinn",
+      "slug": "saueskinn"
+    },
+    {
+      "id": 3,
+      "name": "Skinnfeller",
+      "slug": "skinnfeller"
+    },
+    {
+      "id": 4,
+      "name": "Babyposer",
+      "slug": "babyposer"
+    },
+    {
+      "id": 5,
+      "name": "Vuggefell",
+      "slug": "vuggefell"
+    },
+    {
+      "id": 6,
+      "name": "Diverse",
+      "slug": "diverse"
+    },
+    {
+      "id": 7,
+      "name": "Ull til toving",
+      "slug": "ull-til-toving"
+    },
+    {
+      "id": 12,
+      "name": "Alpakkagarn",
+      "slug": "alpakkagarn"
+    },
+    {
+      "id": 13,
+      "name": "Ullsåler",
+      "slug": "ullsaler"
+    }
+  ],
+  "products": [
+    {
+      "id": 1,
+      "category_id": 1,
+      "name": "Norske saueskinn",
+      "price": "",
+      "description": "Vi har skinn fra alle de norske sauerasene, Norsk pelssau, Spælsau, Norsk kvit sau, Blesetsau, Grå Trøndersau og Gammelnorsk sau (villsau). Skinna er beredt hos Granberg garveri. Vi har norsk pelssau på gården, og det er den mykete av de norske sauerasene. Den egner seg spesielt godt til skinnfeller og babyposer. Skinna er med hel ull eller klipt og finnes i flere gråtoner. En favoritt for skinnfellmakere… Spælsauen er kanskje den staseligste rasen med sine lange blanke dekkhår. Flott til kjørefeller eller som sofaskinn. Den finnes i mange flotte farger. Villsauen ligner på spælsauen, men ulla er kortere og skinna som regel mindre. Den norske hvite sauen brukes mest til strikkegarn, men den har store flotte skinn som er godt egna til store sengefeller. Små skinn av NKS er fine som babyunderlagskinn. Bleset sau har samme type ull som NKS, men er brun. Flott til fellsøm denne også. Grå trøndersau har en finfibra ulltype som gir mykt garn i flere naturfarger, men skinna er også flotte. Brukes mest som enkeltskinn.",
+      "image": ""
+    },
+    {
+      "id": 2,
+      "category_id": 1,
+      "name": "Svenske saueskinn",
+      "price": "",
+      "description": "Svenskene har noen flotte saueraser de også. Vi har skinn av Gotlandsfår og Leichesterfår. De er som regel kromgarva og klipt på 18 mm eller 36 mm, men er også en sjelden gang på 50 mm eller uklipt. Gotlandsfår er nær beslektet med Norsk Pelssau og egner seg til fellsøm. Vi fører også votteskinn og tøffelskinn som er nedklipte hvite saueskinn med farget hudside. Hudsiden kan være voksa (vannavstøtende) eller mocca (kan trykkes på). Nedklipte saueskinn er spesielt egnet til votter, pulsvarmere, tøfler, luer, pannebånd, vester mm.",
+      "image": ""
+    },
+    {
+      "id": 3,
+      "category_id": 3,
+      "name": "Sengefell",
+      "price": "ca. 7500,- pr kvm + tekstil",
+      "description": "Fell til enkeltseng. Du kan velge pelsfarge (rase) og om du vil ha åkle eller trykk på fellen. Størrelse ca 1x1,8 meter. Syr også til dobbeltseng. Ring for bestilling! Syr gjerne til gamle åkler også.",
+      "image": "3-1.webp"
+    },
+    {
+      "id": 4,
+      "category_id": 3,
+      "name": "Skinnfell med trykk",
+      "price": "ca. 7500,- pr kvm.",
+      "description": "Sys på bestilling",
+      "image": ""
+    },
+    {
+      "id": 5,
+      "category_id": 4,
+      "name": "Babypose med trykk",
+      "price": "",
+      "description": "Skinnposen er min. 50 cm x 150 cm. Den sys med knapper i sidene så den kan brukes som stolfell/sitteunderlag senere. Posen kan sys av pelssau, gotlandsfår, norsk hvit sau eller villsau skinn. Posen kan dekoreres med trykk eller den kan trekkes med stoff/åkle.",
+      "image": "5-1.webp"
+    },
+    {
+      "id": 6,
+      "category_id": 4,
+      "name": "Skinnposer til barn",
+      "price": "",
+      "description": "Skinnposen er min. 50 cm x 150 cm. Den sys med knapper i sidene så den kan brukes som stolfell/sitteunderlag senere. Posen kan sys av pelssau, gotlandsfår, norsk hvit sau eller villsau skinn. Posen kan dekoreres med trykk eller den kan trekkes med stoff/åkle.",
+      "image": "6-1.webp"
+    },
+    {
+      "id": 7,
+      "category_id": 5,
+      "name": "Voggefell",
+      "price": "",
+      "description": "God og varm voggefell med skillbragdåkle. Lages etter ønsket størrelse og farge.",
+      "image": "7-1.webp"
+    },
+    {
+      "id": 8,
+      "category_id": 5,
+      "name": "Voggefell med trykk",
+      "price": "3000,-",
+      "description": "God og varm voggefell med trykk. Størrelse ca. 50x80cm. Lages etter ønsket størrelse og farge.",
+      "image": "8-1.webp"
+    },
+    {
+      "id": 9,
+      "category_id": 6,
+      "name": "Barnetøfler",
+      "price": "",
+      "description": "Barnetøfler 0-1 år. Barnetøfler 1-2 år.",
+      "image": "9-1.webp"
+    },
+    {
+      "id": 10,
+      "category_id": 6,
+      "name": "Boa",
+      "price": "ca 500,- pr. meter",
+      "description": "Mykt skjerf i saueskinn. Lengde fra 0,8-1,5 m etter ønske. Syr av svart, rødbrun og hvit spælsau og lys, mellom og mørk grå pelssau.",
+      "image": "10-1.webp"
+    },
+    {
+      "id": 11,
+      "category_id": 6,
+      "name": "Hjertepute",
+      "price": "",
+      "description": "Sydd av pelssauskinn",
+      "image": "11-1.webp"
+    },
+    {
+      "id": 12,
+      "category_id": 6,
+      "name": "Pulsvarmere",
+      "price": "",
+      "description": "Varme pulsvarmere av pelssauskinn med eller uten trykk",
+      "image": "12-1.webp"
+    },
+    {
+      "id": 13,
+      "category_id": 6,
+      "name": "Pute",
+      "price": "",
+      "description": "God sofapute i pelssauskinn med tavlebragd. Ca. 45x45 cm. Kan bestille farge etter ønske.",
+      "image": "13-1.webp"
+    },
+    {
+      "id": 14,
+      "category_id": 6,
+      "name": "Pute med trykt skinn",
+      "price": "",
+      "description": "",
+      "image": ""
+    },
+    {
+      "id": 15,
+      "category_id": 6,
+      "name": "Stor pute",
+      "price": "",
+      "description": "Stor god pute av pelssauskinn med tavlebragd. Ca. 50x70cm.",
+      "image": "15-1.webp"
+    },
+    {
+      "id": 16,
+      "category_id": 7,
+      "name": "C1/pelsull til toving",
+      "price": "",
+      "description": "Blanding av norsk pelsull og norsk høstull. Egner seg til toving av tøfler, sitteunderlag, hatter mm.",
+      "image": "16-1.webp"
+    },
+    {
+      "id": 17,
+      "category_id": 7,
+      "name": "Kardet norsk høstull C1",
+      "price": "",
+      "description": "Kardet norsk høstull til toving av tøfler, sitteunderlag, hatter, figurer mm. Uvasket ull finnes i naturhvit og 3 gråfarger. Vasket finnes i 46 farger + 3 meleringer. Har i tillegg flere farger fra andre spinnerier også, bl.a. naturbrun ull fra bleset sau.",
+      "image": ""
+    },
+    {
+      "id": 18,
+      "category_id": 7,
+      "name": "Ukardet pelsull",
+      "price": "",
+      "description": "Ukardet Pelsull er fin som dekor og hår.",
+      "image": "18-1.webp"
+    },
+    {
+      "id": 19,
+      "category_id": 7,
+      "name": "Merinoull til toving",
+      "price": "",
+      "description": "Finfibret, myk og glansfull merinoull tops, 21 mikron. Egner seg godt til hatter, drakter, bilder m.m. Leveres i lange remser. Ca. 5 m pr. 100 g.",
+      "image": "19-1.webp"
+    },
+    {
+      "id": 20,
+      "category_id": 7,
+      "name": "Kardet supermerinoull",
+      "price": "",
+      "description": "Finfibret merinoull. Egner seg spesielt til nålefilting, smykker, dekor og skulpturell filting. Finnes i 30 farger + 3 meleringer.",
+      "image": "20-1.webp"
+    },
+    {
+      "id": 21,
+      "category_id": 12,
+      "name": "Babysilk",
+      "price": "",
+      "description": "80% baby alpakka, 20% silke, 6 tr. strikkegarn. Vekt pr nøste: 50gr. Løpemeter pr nøste: 133m. Pinneanbefaling: 3-5. Strikkefasthet: p 3-3,5, 24 m = 10cm. Finnes i 34 farger, hvorav 5 er håndmalte. I tillegg finnes 4 med glitter.",
+      "image": ""
+    },
+    {
+      "id": 22,
+      "category_id": 12,
+      "name": "Tynn alpakka",
+      "price": "",
+      "description": "100% alpakka, 3 tr. strikkegarn. Vekt pr nøste: 50 gr. Løpemeter pr nøste: 167 m. Pinneanbefaling: 2,5-5. Strikkefasthet: 27 m i glattstrikk på p nr 3 = 10 cm, 19m glattstrikk med dobbeltgarn på pinne 4-4,5 = 10cm. Finnes i over 60 farger, hvorav 5 er håndmalt.",
+      "image": ""
+    },
+    {
+      "id": 23,
+      "category_id": 13,
+      "name": "Ullsåler",
+      "price": "79,- til 99,-",
+      "description": "Ullsåler i 3 tykkelser, Innmark, Utmark og Villmark. Finnes i str 36-47. Ullsåler til barn i tykkelse \"Innmark\" finnes i str 22-35.",
+      "image": "23-1.webp"
+    }
+  ],
+  "courses": [
+    {
+      "id": 1,
+      "title": "Skinnfellkurs",
+      "sessions": [
+        {
+          "date": "2026-01-12",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-01-19",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-01-26",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-02-02",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-02-09",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        }
+      ],
+      "duration": "25t",
+      "arranger": "Skedsmo Husflidslag",
+      "venue": "Go' og varm, Ulvedalsveien 150, Skedsmokorset",
+      "notes": "",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "britha@googvarm.no"
+        },
+        {
+          "kind": "phone",
+          "value": "926 21 297"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Skinnkurs Venabu Fjellhotell",
+      "sessions": [
+        {
+          "date": "2026-01-16",
+          "from": "16:00",
+          "to": null,
+          "note": ""
+        },
+        {
+          "date": "2026-01-17",
+          "from": "09:00",
+          "to": null,
+          "note": ""
+        },
+        {
+          "date": "2026-01-18",
+          "from": "10:00",
+          "to": null,
+          "note": ""
+        }
+      ],
+      "duration": "23t",
+      "arranger": "Go' og varm",
+      "venue": "Venabu Fjellhotell",
+      "notes": "",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "venabu@venabu.no"
+        },
+        {
+          "kind": "email",
+          "value": "britha@googvarm.no"
+        },
+        {
+          "kind": "phone",
+          "value": "926 21 297"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Skinnfellkurs (veteraner)",
+      "sessions": [
+        {
+          "date": "2026-01-21",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-02-04",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-02-18",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-03-04",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-03-18",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        }
+      ],
+      "duration": "25t",
+      "arranger": "Lier Husflidslag",
+      "venue": "Engersand forsamlingshus, Lier",
+      "notes": "",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "wiumkarlsen@icloud.com"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Skinnfellkurs (ny / øvet)",
+      "sessions": [
+        {
+          "date": "2026-01-28",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-02-11",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-02-25",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-03-11",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-03-25",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        }
+      ],
+      "duration": "25t",
+      "arranger": "Lier Husflidslag",
+      "venue": "Engersand forsamlingshus, Lier",
+      "notes": "",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "wiumkarlsen@icloud.com"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Skinnfellkurs",
+      "sessions": [
+        {
+          "date": "2026-02-15",
+          "from": "10:00",
+          "to": "16:00",
+          "note": ""
+        },
+        {
+          "date": "2026-02-16",
+          "from": "17:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2026-02-23",
+          "from": "17:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2026-03-02",
+          "from": "17:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2026-03-08",
+          "from": "10:00",
+          "to": "16:00",
+          "note": "*"
+        }
+      ],
+      "duration": "27t",
+      "arranger": "NSG Lier",
+      "venue": "Tranbyhallen",
+      "notes": "* hos Go' og varm",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "synnov12@gmail.com"
+        },
+        {
+          "kind": "email",
+          "value": "synnov@live.no"
+        },
+        {
+          "kind": "phone",
+          "value": "924 04 440"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Skinnfellkurs",
+      "sessions": [
+        {
+          "date": "2026-02-16",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-02-23",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-03-02",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-03-09",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-03-16",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        }
+      ],
+      "duration": "25t",
+      "arranger": "Frogn Husflidslag",
+      "venue": "Holterveien 4E, Drøbak",
+      "notes": "",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "grymsam@gmail.com"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Skinnkurs",
+      "sessions": [
+        {
+          "date": "2026-02-22",
+          "from": "10:00",
+          "to": "16:00",
+          "note": ""
+        },
+        {
+          "date": "2026-03-09",
+          "from": "17:00",
+          "to": "22:00",
+          "note": "*"
+        },
+        {
+          "date": "2026-03-16",
+          "from": "17:00",
+          "to": "22:00",
+          "note": "*"
+        }
+      ],
+      "duration": "16t",
+      "arranger": "NSG Hurum",
+      "venue": "Folkestad skole",
+      "notes": "* hos Go' og varm",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "heidi@aksvet.no"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Skinnfellkurs (ekstrakurs)",
+      "sessions": [
+        {
+          "date": "2026-02-24",
+          "from": "18:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2026-03-03",
+          "from": "18:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2026-03-10",
+          "from": "18:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2026-03-17",
+          "from": "18:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2026-03-24",
+          "from": "18:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2026-04-07",
+          "from": "18:00",
+          "to": "22:00",
+          "note": ""
+        }
+      ],
+      "duration": "24t",
+      "arranger": "Skedsmo Husflidslag",
+      "venue": "Go' og varm, Ulvedalsveien 150, Skedsmokorset",
+      "notes": "",
+      "contacts": [
+        {
+          "kind": "link",
+          "value": "https://event.checkin.no/216913/kurs-27-skinnfellsoem-og-smaating-i-saueskinn-ekstrakurs",
+          "label": "Påmelding (event.checkin.no)"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Småskinnkurs",
+      "sessions": [
+        {
+          "date": "2026-03-22",
+          "from": "10:00",
+          "to": "16:00",
+          "note": ""
+        },
+        {
+          "date": "2026-03-23",
+          "from": "17:30",
+          "to": "21:30",
+          "note": ""
+        },
+        {
+          "date": "2026-04-12",
+          "from": "10:00",
+          "to": "16:00",
+          "note": "*"
+        }
+      ],
+      "duration": "16t",
+      "arranger": "Kongsvinger Husflidslag",
+      "venue": "Kongsvinger, lagets lokaler",
+      "notes": "* hos Go' og varm",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "kkraakenes@gmail.com"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Plantefargekurs",
+      "sessions": [
+        {
+          "date": "2026-06-17",
+          "from": "18:00",
+          "to": "21:00",
+          "note": ""
+        },
+        {
+          "date": "2026-09-11",
+          "from": "18:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2026-09-12",
+          "from": "10:00",
+          "to": "17:00",
+          "note": ""
+        },
+        {
+          "date": "2026-09-13",
+          "from": "10:00",
+          "to": "17:00",
+          "note": ""
+        }
+      ],
+      "duration": "21t",
+      "arranger": "Skedsmo",
+      "venue": "Skedsmokorset",
+      "notes": "",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "britha@googvarm.no"
+        },
+        {
+          "kind": "phone",
+          "value": "926 21 297"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Blåfargedag (egen vaid)",
+      "sessions": [
+        {
+          "date": "2026-09-07",
+          "from": "17:00",
+          "to": "21:00",
+          "note": ""
+        }
+      ],
+      "duration": "4t",
+      "arranger": "Fet Husflidslag",
+      "venue": "",
+      "notes": "",
+      "contacts": []
+    },
+    {
+      "id": 12,
+      "title": "Skinnfellkurs I — nybegynner og videregående",
+      "sessions": [
+        {
+          "date": "2026-09-09",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-09-23",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-10-07",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-10-21",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-11-04",
+          "from": "10:00",
+          "to": "15:00",
+          "note": "*"
+        }
+      ],
+      "duration": "25t",
+      "arranger": "Lier Husflidslag",
+      "venue": "Engersand forsamlingshus, Lier",
+      "notes": "* hos Go' og varm",
+      "contacts": []
+    },
+    {
+      "id": 13,
+      "title": "Skinnfellkurs II — nybegynner og «veteraner»",
+      "sessions": [
+        {
+          "date": "2026-09-16",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-09-30",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-10-14",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-10-28",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-11-11",
+          "from": "10:00",
+          "to": "15:00",
+          "note": "*"
+        }
+      ],
+      "duration": "25t",
+      "arranger": "Lier Husflidslag",
+      "venue": "Engersand forsamlingshus, Lier",
+      "notes": "* hos Go' og varm",
+      "contacts": []
+    },
+    {
+      "id": 14,
+      "title": "Skinnfellkurs",
+      "sessions": [
+        {
+          "date": "2026-09-20",
+          "from": "10:00",
+          "to": "17:00",
+          "note": "*"
+        },
+        {
+          "date": "2026-09-28",
+          "from": "17:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2026-10-05",
+          "from": "17:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2026-10-19",
+          "from": "17:00",
+          "to": "22:00",
+          "note": ""
+        }
+      ],
+      "duration": "22t",
+      "arranger": "Halden Husflidslag",
+      "venue": "Svenskegata, Halden",
+      "notes": "* hos Go' og varm",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "tovesvendsen@msn.com"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Skinnfellkurs",
+      "sessions": [
+        {
+          "date": "2026-09-21",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-09-28",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-10-05",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-10-19",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        },
+        {
+          "date": "2026-10-26",
+          "from": "10:00",
+          "to": "15:00",
+          "note": ""
+        }
+      ],
+      "duration": "25t",
+      "arranger": "Frogn Husflidslag",
+      "venue": "Holterveien 4E, Drøbak",
+      "notes": "",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "grymsam@gmail.com"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Skinnkurs Venabu Fjellhotell",
+      "sessions": [
+        {
+          "date": "2026-10-09",
+          "from": "16:00",
+          "to": null,
+          "note": ""
+        },
+        {
+          "date": "2026-10-10",
+          "from": "09:00",
+          "to": null,
+          "note": ""
+        },
+        {
+          "date": "2026-10-11",
+          "from": "10:00",
+          "to": null,
+          "note": ""
+        }
+      ],
+      "duration": "23t",
+      "arranger": "Go' og varm",
+      "venue": "Venabu Fjellhotell",
+      "notes": "",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "venabu@venabu.no"
+        },
+        {
+          "kind": "email",
+          "value": "britha@googvarm.no"
+        },
+        {
+          "kind": "phone",
+          "value": "926 21 297"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Småskinnkurs",
+      "sessions": [
+        {
+          "date": "2026-10-18",
+          "from": "10:00",
+          "to": "17:00",
+          "note": ""
+        },
+        {
+          "date": "2026-11-15",
+          "from": "10:00",
+          "to": "17:00",
+          "note": "*"
+        }
+      ],
+      "duration": "14t",
+      "arranger": "Kongsvinger Husflidslag",
+      "venue": "Kongsvinger, lagets lokaler",
+      "notes": "* hos Go' og varm",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "kkraakenes@gmail.com"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Skinnfellkurs",
+      "sessions": [
+        {
+          "date": "2026-11-08",
+          "from": "10:00",
+          "to": "16:00",
+          "note": ""
+        },
+        {
+          "date": "2026-11-10",
+          "from": "17:30",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2026-11-17",
+          "from": "17:30",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2026-11-24",
+          "from": "17:30",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2026-11-30",
+          "from": "17:30",
+          "to": "22:00",
+          "note": ""
+        }
+      ],
+      "duration": "24t",
+      "arranger": "Skedsmo Husflidslag",
+      "venue": "Go' og varm, Ulvedalsveien 150, Skedsmokorset",
+      "notes": "",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "britha@googvarm.no"
+        },
+        {
+          "kind": "phone",
+          "value": "926 21 297"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Juleverksted for voksne",
+      "sessions": [
+        {
+          "date": "2026-12-02",
+          "from": "17:00",
+          "to": "22:00",
+          "note": ""
+        }
+      ],
+      "duration": "5t",
+      "arranger": "Skedsmo Husflidslag",
+      "venue": "Go' og varm, Ulvedalsveien 150, Skedsmokorset",
+      "notes": "",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "britha@googvarm.no"
+        },
+        {
+          "kind": "phone",
+          "value": "926 21 297"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "Skinnkurs Venabu Fjellhotell",
+      "sessions": [
+        {
+          "date": "2027-01-15",
+          "from": "16:00",
+          "to": null,
+          "note": ""
+        },
+        {
+          "date": "2027-01-16",
+          "from": "09:00",
+          "to": null,
+          "note": ""
+        },
+        {
+          "date": "2027-01-17",
+          "from": "10:00",
+          "to": null,
+          "note": ""
+        }
+      ],
+      "duration": "23t",
+      "arranger": "Go' og varm",
+      "venue": "Venabu Fjellhotell",
+      "notes": "",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "venabu@venabu.no"
+        },
+        {
+          "kind": "email",
+          "value": "britha@googvarm.no"
+        },
+        {
+          "kind": "phone",
+          "value": "926 21 297"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "Skinnfellkurs (foreløpig)",
+      "sessions": [
+        {
+          "date": "2027-01-19",
+          "from": "18:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2027-01-26",
+          "from": "18:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2027-02-09",
+          "from": "18:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2027-02-16",
+          "from": "18:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2027-02-23",
+          "from": "18:00",
+          "to": "22:00",
+          "note": ""
+        }
+      ],
+      "duration": "20t",
+      "arranger": "Skedsmo Husflidslag",
+      "venue": "Go' og varm, Ulvedalsveien 150, Skedsmokorset",
+      "notes": "Datoer ikke endelig bekreftet",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "britha@googvarm.no"
+        },
+        {
+          "kind": "phone",
+          "value": "926 21 297"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "Skinnfellkurs",
+      "sessions": [
+        {
+          "date": "2027-02-14",
+          "from": "10:00",
+          "to": "16:00",
+          "note": ""
+        },
+        {
+          "date": "2027-02-15",
+          "from": "17:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2027-02-22",
+          "from": "17:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2027-03-08",
+          "from": "17:00",
+          "to": "22:00",
+          "note": ""
+        },
+        {
+          "date": "2027-03-14",
+          "from": "10:00",
+          "to": "16:00",
+          "note": "*"
+        }
+      ],
+      "duration": "27t",
+      "arranger": "NSG Lier",
+      "venue": "Sjåstad / Tranbyhallen",
+      "notes": "* hos Go' og varm",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "synnov12@gmail.com"
+        },
+        {
+          "kind": "email",
+          "value": "synnov@live.no"
+        },
+        {
+          "kind": "phone",
+          "value": "924 04 440"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "title": "Skinnkurs Venabu Fjellhotell",
+      "sessions": [
+        {
+          "date": "2027-10-15",
+          "from": "16:00",
+          "to": null,
+          "note": ""
+        },
+        {
+          "date": "2027-10-16",
+          "from": "09:00",
+          "to": null,
+          "note": ""
+        },
+        {
+          "date": "2027-10-17",
+          "from": "10:00",
+          "to": null,
+          "note": ""
+        }
+      ],
+      "duration": "23t",
+      "arranger": "Go' og varm",
+      "venue": "Venabu Fjellhotell",
+      "notes": "",
+      "contacts": [
+        {
+          "kind": "email",
+          "value": "venabu@venabu.no"
+        },
+        {
+          "kind": "email",
+          "value": "britha@googvarm.no"
+        },
+        {
+          "kind": "phone",
+          "value": "926 21 297"
+        }
+      ]
+    }
+  ]
+}
