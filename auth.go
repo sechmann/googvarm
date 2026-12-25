@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 	"unicode"
 
 	"golang.org/x/crypto/bcrypt"
@@ -49,6 +50,11 @@ func (a *application) post(next http.HandlerFunc, admin bool) http.HandlerFunc {
 		limit := int64(1 << 20)
 		if admin {
 			limit = maxUpload
+			// Allow for large photos over slow mobile connections.
+			deadline := time.Now().Add(5 * time.Minute)
+			rc := http.NewResponseController(w)
+			_ = rc.SetReadDeadline(deadline)
+			_ = rc.SetWriteDeadline(deadline)
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		err := r.ParseForm()
