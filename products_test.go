@@ -10,6 +10,7 @@ import (
 	"mime/multipart"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -134,7 +135,7 @@ func TestProductForms(t *testing.T) {
 		t.Fatal("not deleted")
 	}
 	var n int
-	if err := b.app.db.QueryRow("SELECT count(*) FROM product_images").Scan(&n); err != nil || n != 0 {
+	if err := b.app.db.QueryRow("SELECT count(*) FROM product_images WHERE name LIKE '%.jpg'").Scan(&n); err != nil || n != 0 {
 		t.Fatal(err, n)
 	}
 }
@@ -195,7 +196,7 @@ func TestMoveProduct(t *testing.T) {
 
 func (b *browser) uploadedImage(path string) string {
 	b.t.Helper()
-	m := regexp.MustCompile(`data-image="(/products/uploads/[^"]+)"`).FindStringSubmatch(b.get(path))
+	m := regexp.MustCompile(`data-image="(/products/uploads/[^"]+[.]jpg)"`).FindStringSubmatch(b.get(path))
 	if m == nil {
 		b.t.Fatal("no uploaded image")
 	}
@@ -229,8 +230,44 @@ func TestImageOrientation(t *testing.T) {
 	}
 }
 
+func TestAdoptImages(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "test.db")
+	b := start(t, path)
+	count := func(b *browser, query string) (n int) {
+		t.Helper()
+		if err := b.app.db.QueryRow(query).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	const stored = "SELECT count(*) FROM products p JOIN product_images i ON i.name=p.image"
+	if n := count(b, stored); n != 16 {
+		t.Fatal("seeded images", n)
+	}
+	// Return to the state of a database from before images were stored in it.
+	// One image is unknown and one was removed by an admin.
+	if _, err := b.app.db.Exec(`DELETE FROM product_images; UPDATE products SET image=replace(image,'uploads/','');
+ UPDATE products SET image='unknown.webp' WHERE id=1; UPDATE products SET image='' WHERE id=3`); err != nil {
+		t.Fatal(err)
+	}
+	b.app.db.Close()
+	for range 2 { // Later starts change nothing.
+		b = start(t, path)
+		if n := count(b, stored); n != 15 {
+			t.Fatal("adopted images", n)
+		}
+		if n := count(b, "SELECT count(*) FROM products WHERE id=3 AND image=''"); n != 1 {
+			t.Fatal("removed image came back")
+		}
+		if got := b.request("GET", "/products/uploads/5-1.thumb.webp", nil, 200).Header().Get("Content-Type"); got != "image/webp" {
+			t.Fatal(got)
+		}
+		b.app.db.Close()
+	}
+}
+
 func TestImageFormats(t *testing.T) {
-	raw, err := web.ReadFile("public/products/3-1.webp")
+	raw, err := data.ReadFile("db/images/3-1.webp")
 	if err != nil {
 		t.Fatal(err)
 	}

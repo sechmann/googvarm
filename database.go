@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -19,7 +20,7 @@ import (
 	"googvarm/internal/store"
 )
 
-//go:embed db/migrations/*.up.sql db/seed.json
+//go:embed db/migrations/*.up.sql db/seed.json db/images
 var data embed.FS
 
 func connect(path, mode string) (*sql.DB, error) {
@@ -122,7 +123,7 @@ func initialize(db *sql.DB, legacy string) error {
 		return err
 	}
 	if ready {
-		return nil
+		return adoptImages(db)
 	}
 	if managed != 0 {
 		return errors.New("incomplete initialization: inspect database before retrying with a new path")
@@ -142,7 +143,44 @@ func initialize(db *sql.DB, legacy string) error {
 	if err != nil {
 		return err
 	}
-	return snap.install(db, source)
+	if err = snap.install(db, source); err != nil {
+		return err
+	}
+	return adoptImages(db)
+}
+
+// adoptImages copies the original product images into the database. Seed data,
+// legacy imports and older databases only hold their filenames.
+func adoptImages(db *sql.DB) error {
+	ctx := context.Background()
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	q := store.New(tx)
+	names, err := q.BundledImages(ctx)
+	if err != nil {
+		return err
+	}
+	for _, name := range names {
+		full, err := data.ReadFile("db/images/" + name)
+		if err != nil {
+			log.Printf("product image %q is not bundled; skipping", name)
+			continue
+		}
+		small, err := data.ReadFile("db/images/" + thumb(name))
+		if err != nil {
+			return err
+		}
+		if err = q.AddProductImage(ctx, store.AddProductImageParams{Name: uploads + name, Full: full, Thumb: small}); err != nil {
+			return err
+		}
+		if err = q.RenameProductImage(ctx, store.RenameProductImageParams{NewName: uploads + name, OldName: name}); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 type snapshot struct {

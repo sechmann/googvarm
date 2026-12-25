@@ -73,6 +73,33 @@ func (q *Queries) AddSession(ctx context.Context, arg AddSessionParams) error {
 	return err
 }
 
+const bundledImages = `-- name: BundledImages :many
+SELECT DISTINCT image FROM products WHERE image <> '' AND image NOT LIKE 'uploads/%'
+`
+
+func (q *Queries) BundledImages(ctx context.Context) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, bundledImages)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var image string
+		if err := rows.Scan(&image); err != nil {
+			return nil, err
+		}
+		items = append(items, image)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const category = `-- name: Category :one
 SELECT id, name, slug FROM categories WHERE slug = ?
 `
@@ -336,6 +363,20 @@ DELETE FROM product_images WHERE name NOT IN (SELECT image FROM products)
 
 func (q *Queries) PruneProductImages(ctx context.Context) error {
 	_, err := q.db.ExecContext(ctx, pruneProductImages)
+	return err
+}
+
+const renameProductImage = `-- name: RenameProductImage :exec
+UPDATE products SET image=?1 WHERE image=?2
+`
+
+type RenameProductImageParams struct {
+	NewName string `json:"new_name"`
+	OldName string `json:"old_name"`
+}
+
+func (q *Queries) RenameProductImage(ctx context.Context, arg RenameProductImageParams) error {
+	_, err := q.db.ExecContext(ctx, renameProductImage, arg.NewName, arg.OldName)
 	return err
 }
 

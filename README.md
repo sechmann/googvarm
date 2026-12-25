@@ -61,7 +61,9 @@ Admin sessions and login attempts are not transferred.
   fields with go-playground/validator and saves the related rows together.
   `products.go` does the same for products; `images.go` turns uploads (JPEG,
   PNG or WebP, max 20 MB) into a full-size and a thumbnail JPEG, stored in the
-  `product_images` table and so included in database backups.
+  `product_images` table and so included in database backups. `db/images/`
+  holds the original images; startup copies any a product still refers to by
+  plain filename into that table.
   `database.go` handles migration and initial data. `public/site.js` enhances
   native dialogs and adds or removes form rows.
 

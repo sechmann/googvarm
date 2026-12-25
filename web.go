@@ -188,7 +188,7 @@ func (a *application) routes() http.Handler {
 		}
 		fmt.Fprintln(w, "ok")
 	})
-	// Register exact asset URLs only: product pages share the /products prefix.
+	// Register exact asset URLs only, so other paths reach the site's own 404 page.
 	assets, _ := fs.Sub(web, "public")
 	files := http.FileServerFS(assets)
 	fs.WalkDir(assets, ".", func(path string, d fs.DirEntry, err error) error {

@@ -17,6 +17,9 @@ import (
 	"googvarm/internal/store"
 )
 
+// uploads prefixes the name of every image stored in the database.
+const uploads = "uploads/"
+
 type product struct {
 	store.Product
 	RemoveImage bool
@@ -73,7 +76,7 @@ func (p *product) save(ctx context.Context, db *sql.DB) error {
 	q := store.New(tx)
 	if p.Full != nil {
 		// A new name per upload lets browsers cache images indefinitely.
-		p.Image = "uploads/" + strings.ToLower(rand.Text()) + ".jpg"
+		p.Image = uploads + strings.ToLower(rand.Text()) + ".jpg"
 		if err = q.AddProductImage(ctx, store.AddProductImageParams{Name: p.Image, Full: p.Full, Thumb: p.Thumb}); err != nil {
 			return err
 		}
@@ -234,10 +237,10 @@ func (a *application) deleteProduct(w http.ResponseWriter, r *http.Request) {
 
 func (a *application) productImage(w http.ResponseWriter, r *http.Request) {
 	q := store.New(a.db)
-	name := "uploads/" + r.PathValue("file")
+	name := uploads + r.PathValue("file")
 	get := q.ProductImage
-	if base, ok := strings.CutSuffix(name, ".thumb.jpg"); ok {
-		name, get = base+".jpg", q.ProductThumb
+	if base, ok := strings.CutSuffix(name, ".thumb"+path.Ext(name)); ok {
+		name, get = base+path.Ext(name), q.ProductThumb
 	}
 	img, err := get(r.Context(), name)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -248,7 +251,7 @@ func (a *application) productImage(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Noe gikk galt.", 500)
 		return
 	}
-	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("Content-Type", http.DetectContentType(img)) // JPEG or WebP
 	w.Header().Set("Content-Length", strconv.Itoa(len(img)))
 	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 	_, _ = w.Write(img)

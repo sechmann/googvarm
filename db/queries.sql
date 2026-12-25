@@ -32,6 +32,12 @@ SELECT "full" FROM product_images WHERE name=?;
 -- name: ProductThumb :one
 SELECT thumb FROM product_images WHERE name=?;
 
+-- name: BundledImages :many
+SELECT DISTINCT image FROM products WHERE image <> '' AND image NOT LIKE 'uploads/%';
+
+-- name: RenameProductImage :exec
+UPDATE products SET image=sqlc.arg(new_name) WHERE image=sqlc.arg(old_name);
+
 -- name: PruneProductImages :exec
 DELETE FROM product_images WHERE name NOT IN (SELECT image FROM products);
 

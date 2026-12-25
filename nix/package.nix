@@ -7,7 +7,7 @@ buildGoModule {
     root = ../.;
     fileset = lib.fileset.unions [
       (lib.fileset.fileFilter (file: file.hasExt "go") ../.)
-      ../go.mod ../go.sum ../db/migrations ../db/seed.json ../templates ../public
+      ../go.mod ../go.sum ../db/migrations ../db/seed.json ../db/images ../templates ../public
     ];
   };
   vendorHash = "sha256-NpIJJSEYfDG7jO9CpfWPhFNxe4gYTdouoWZWioVoD24=";

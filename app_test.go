@@ -109,7 +109,7 @@ func TestPublic(t *testing.T) {
 			b.request("GET", item.Path, nil, code)
 		}
 	}
-	for _, path := range []string{"/", "/login", "/healthz", "/side/kurs", "/styles.css", "/site.js", "/logo.svg", "/products/3-1.webp", "/speculation.json"} {
+	for _, path := range []string{"/", "/login", "/healthz", "/side/kurs", "/styles.css", "/site.js", "/logo.svg", "/products/uploads/3-1.webp", "/products/uploads/3-1.thumb.webp", "/speculation.json"} {
 		w := b.request("HEAD", path, nil, 200)
 		contains(t, w.Header().Get("Content-Security-Policy"), "script-src 'self';")
 		if w.Header().Get("X-Content-Type-Options") != "nosniff" {
