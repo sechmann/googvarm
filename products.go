@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -118,6 +119,36 @@ func removeProduct(ctx context.Context, db *sql.DB, id, category int64) error {
 	return tx.Commit()
 }
 
+// moveProduct swaps a product with its neighbour; moving past either end does nothing.
+func moveProduct(ctx context.Context, db *sql.DB, id, category int64, offset int) error {
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	q := store.New(tx)
+	list, err := q.Products(ctx, category)
+	if err != nil {
+		return err
+	}
+	from := slices.IndexFunc(list, func(p store.Product) bool { return p.ID == id })
+	if from < 0 {
+		return sql.ErrNoRows
+	}
+	to := from + offset
+	if to < 0 || to >= len(list) {
+		return nil
+	}
+	list[from], list[to] = list[to], list[from]
+	// Renumber all: products that were never moved can share a position.
+	for i, p := range list {
+		if err = q.SetProductPosition(ctx, store.SetProductPositionParams{Position: int64(i + 1), ID: p.ID}); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
 func (a *application) products(w http.ResponseWriter, r *http.Request) {
 	q := store.New(a.db)
 	cat, err := q.Category(r.Context(), r.PathValue("slug"))
@@ -170,6 +201,23 @@ func (a *application) saveProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, fmt.Sprintf("/products/%s#product-%d", cat.Slug, p.ID), 303)
+}
+
+func (a *application) moveProduct(w http.ResponseWriter, r *http.Request) {
+	offset := map[string]int{"up": -1, "down": 1}[r.PostForm.Get("direction")]
+	if offset == 0 {
+		http.Error(w, "Ugyldig retning.", 400)
+		return
+	}
+	cat, id, err := a.productTarget(r)
+	if err == nil {
+		err = moveProduct(r.Context(), a.db, id, cat.ID, offset)
+	}
+	if err != nil {
+		a.failure(w, r, err)
+		return
+	}
+	http.Redirect(w, r, fmt.Sprintf("/products/%s#product-%d", cat.Slug, id), 303)
 }
 
 func (a *application) deleteProduct(w http.ResponseWriter, r *http.Request) {

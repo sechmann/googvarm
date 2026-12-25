@@ -67,11 +67,17 @@
 {{define "products"}}
 <h1>{{.Title}}</h1>
 {{if .Admin}}<div class="product-admin-bar">{{template "productEditor" (productEditor . emptyProduct)}}</div>{{end}}
-{{range .Products}}<article id="product-{{.ID}}">
+{{range $i, $product := .Products}}<article id="product-{{.ID}}">
   {{if .Image}}<div class="product-image-wrap"><button class="lightbox-trigger" type="button" aria-label="Vis stort bilde: {{.Name}}" data-image="/products/{{.Image}}" commandfor="lightbox" command="show-modal">
     <img class="product-image lightbox-thumb" width="400" height="300" loading="lazy" src="/products/{{thumb .Image}}" alt="{{.Name}}">
   </button></div>{{end}}
   <h2>{{.Name}}</h2><p class="price">{{or .Price "Ring for pris"}}</p>{{if .Description}}<p class="product-description">{{.Description}}</p>{{end}}
-  {{if $.Admin}}{{template "productEditor" (productEditor $ .)}}{{end}}
+  {{if $.Admin}}<div class="product-actions">{{template "productEditor" (productEditor $ .)}}
+    <form method="post" action="/admin/produkter/{{$.Slug}}/{{.ID}}/move">
+      <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+      <button type="submit" class="btn-edit" name="direction" value="up" aria-label="Flytt opp: {{.Name}}" {{if eq $i 0}}disabled{{end}}>↑ Flytt opp</button>
+      <button type="submit" class="btn-edit" name="direction" value="down" aria-label="Flytt ned: {{.Name}}" {{if last $i (len $.Products)}}disabled{{end}}>↓ Flytt ned</button>
+    </form>
+  </div>{{end}}
 </article>{{else}}<p>Ingen produkter</p>{{end}}
 <dialog id="lightbox" closedby="any" aria-label="Stort bilde"><button class="lightbox-trigger" commandfor="lightbox" command="close" aria-label="Lukk"><img class="lightbox-full" alt=""></button></dialog>{{end}}

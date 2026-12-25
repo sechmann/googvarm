@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -136,6 +137,60 @@ func TestProductForms(t *testing.T) {
 	if err := b.app.db.QueryRow("SELECT count(*) FROM product_images").Scan(&n); err != nil || n != 0 {
 		t.Fatal(err, n)
 	}
+}
+
+func TestMoveProduct(t *testing.T) {
+	b := fresh(t)
+	const public, admin = "/products/skinnfeller", "/admin/produkter/skinnfeller"
+	order := func() []string {
+		var ids []string
+		for _, m := range regexp.MustCompile(`<article id="product-(\d+)"`).FindAllStringSubmatch(b.get(public), -1) {
+			ids = append(ids, m[1])
+		}
+		return ids
+	}
+	form := url.Values{"_csrf": {b.login()}, "name": {"Ny"}}
+	want := order()
+	if len(want) < 2 {
+		t.Fatal("need at least two seeded products")
+	}
+	check := func() {
+		t.Helper()
+		if got := order(); !slices.Equal(got, want) {
+			t.Fatalf("got %v want %v", got, want)
+		}
+	}
+	move := func(id, direction string, status int) {
+		t.Helper()
+		form.Set("direction", direction)
+		b.request("POST", admin+"/"+id+"/move", form, status)
+	}
+	first := want[0]
+	move(first, "up", 303)
+	check()
+	move(first, "down", 303)
+	want[0], want[1] = want[1], want[0]
+	check()
+
+	// New products go last, also after reordering.
+	location := b.upload(admin, form, nil, 303).Header().Get("Location")
+	added := strings.TrimPrefix(location, public+"#product-")
+	want = append(want, added)
+	check()
+	move(added, "down", 303)
+	check()
+	move(added, "up", 303)
+	n := len(want)
+	want[n-1], want[n-2] = want[n-2], want[n-1]
+	check()
+
+	// Editing keeps the position.
+	b.upload(admin+"/"+added, form, nil, 303)
+	check()
+	move(added, "sideways", 400)
+	move("9999", "up", 404)
+	b.request("POST", "/admin/produkter/babyposer/"+added+"/move", url.Values{"_csrf": form["_csrf"], "direction": {"up"}}, 404)
+	check()
 }
 
 func (b *browser) uploadedImage(path string) string {

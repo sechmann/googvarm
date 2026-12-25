@@ -220,6 +220,12 @@ article .product-image {
   white-space: pre-line;
 }
 
+.product-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 .product-admin-bar {
   margin-bottom: 1.5rem;
 }
@@ -582,7 +588,12 @@ footer {
   transition: background 0.2s ease, color 0.2s ease;
 }
 
-.btn-edit:hover {
+.btn-edit:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.btn-edit:hover:not(:disabled) {
   background: var(--color-sienna);
   color: white;
 }

@@ -143,7 +143,10 @@ func (q *Queries) CreateCourse(ctx context.Context, arg CreateCourseParams) (int
 }
 
 const createProduct = `-- name: CreateProduct :one
-INSERT INTO products (category_id, name, price, description, image) VALUES (?, ?, ?, ?, ?) RETURNING id
+INSERT INTO products (category_id, name, price, description, image, position)
+VALUES (?1, ?2, ?3, ?4, ?5,
+    (SELECT coalesce(max(p.position), 0) + 1 FROM products p WHERE p.category_id = ?1))
+RETURNING id
 `
 
 type CreateProductParams struct {
@@ -154,6 +157,7 @@ type CreateProductParams struct {
 	Image       string `json:"image"`
 }
 
+// New products go last in their category.
 func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (int64, error) {
 	row := q.db.QueryRowContext(ctx, createProduct,
 		arg.CategoryID,
@@ -283,7 +287,7 @@ func (q *Queries) ProductThumb(ctx context.Context, name string) ([]byte, error)
 }
 
 const products = `-- name: Products :many
-SELECT id, category_id, name, price, description, image FROM products WHERE category_id = ? ORDER BY id
+SELECT id, category_id, name, price, description, image, position FROM products WHERE category_id = ? ORDER BY position, id
 `
 
 func (q *Queries) Products(ctx context.Context, categoryID int64) ([]Product, error) {
@@ -302,6 +306,7 @@ func (q *Queries) Products(ctx context.Context, categoryID int64) ([]Product, er
 			&i.Price,
 			&i.Description,
 			&i.Image,
+			&i.Position,
 		); err != nil {
 			return nil, err
 		}
@@ -379,6 +384,20 @@ func (q *Queries) Sessions(ctx context.Context, courseID int64) ([]CourseSession
 		return nil, err
 	}
 	return items, nil
+}
+
+const setProductPosition = `-- name: SetProductPosition :exec
+UPDATE products SET position=? WHERE id=?
+`
+
+type SetProductPositionParams struct {
+	Position int64 `json:"position"`
+	ID       int64 `json:"id"`
+}
+
+func (q *Queries) SetProductPosition(ctx context.Context, arg SetProductPositionParams) error {
+	_, err := q.db.ExecContext(ctx, setProductPosition, arg.Position, arg.ID)
+	return err
 }
 
 const updateCourse = `-- name: UpdateCourse :execrows

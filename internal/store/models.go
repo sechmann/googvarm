@@ -57,6 +57,7 @@ type Product struct {
 	Price       string `json:"price"`
 	Description string `json:"description"`
 	Image       string `json:"image"`
+	Position    int64  `json:"position"`
 }
 
 type ProductImage struct {

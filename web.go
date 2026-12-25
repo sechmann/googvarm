@@ -39,7 +39,7 @@ type application struct {
 func newApp(db *sql.DB, cfg config) (*application, error) {
 	funcs := template.FuncMap{
 		"shortDate":    shortDate,
-		"last":         func(i int, dates []string) bool { return i == len(dates)-1 },
+		"last":         func(i, length int) bool { return i == length-1 },
 		"thumb":        thumb,
 		"emptyContact": func() contact { return contact{Kind: "email"} },
 		"emptyProduct": func() store.Product { return store.Product{} },
@@ -176,6 +176,7 @@ func (a *application) routes() http.Handler {
 	pages.HandleFunc("POST /admin/kurs/{id}/delete", a.post(a.deleteCourse, true))
 	pages.HandleFunc("POST /admin/produkter/{slug}", a.post(a.saveProduct, true))
 	pages.HandleFunc("POST /admin/produkter/{slug}/{id}", a.post(a.saveProduct, true))
+	pages.HandleFunc("POST /admin/produkter/{slug}/{id}/move", a.post(a.moveProduct, true))
 	pages.HandleFunc("POST /admin/produkter/{slug}/{id}/delete", a.post(a.deleteProduct, true))
 	pages.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) { a.failure(w, r, sql.ErrNoRows) })
 	mux := http.NewServeMux()

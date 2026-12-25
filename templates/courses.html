@@ -13,7 +13,7 @@
       <div class="kurs-dates">
         {{range .Groups $.Today}}
         <div class="kurs-date-group{{if .Past}} kurs-date-group--past{{end}}">
-          {{$dates := .Dates}}{{range $i,$date := .Dates}}{{if $i}}{{if last $i $dates}} og {{else}}, {{end}}{{end}}<span class="kurs-date{{if lt $date $.Today}} kurs-date--past{{end}}">{{shortDate $date}}</span>{{end}}
+          {{$dates := .Dates}}{{range $i,$date := .Dates}}{{if $i}}{{if last $i (len $dates)}} og {{else}}, {{end}}{{end}}<span class="kurs-date{{if lt $date $.Today}} kurs-date--past{{end}}">{{shortDate $date}}</span>{{end}}
           <span class="kurs-time">{{.Time}}</span>
         </div>{{end}}
       </div>
