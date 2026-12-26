@@ -110,6 +110,7 @@ type productEditorView struct {
 
 type page struct {
 	View, Title, Message, Return, Path, CSRF, Today, Slug string
+	CurrentPath                                           string
 	Admin, ShowPast                                       bool
 	Nav                                                   []section
 	Sidebar                                               []link
@@ -123,6 +124,7 @@ type page struct {
 func (a *application) render(w http.ResponseWriter, r *http.Request, status int, p page) {
 	p.Nav = nav
 	_, p.Sidebar = navigation(r.URL.Path)
+	p.CurrentPath = r.URL.Path
 	p.Path = localPath(r.URL.RequestURI())
 	p.Admin = a.sessions.GetBool(r.Context(), "admin")
 	p.CSRF = a.sessions.GetString(r.Context(), "csrf")

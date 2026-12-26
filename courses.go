@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -198,12 +199,6 @@ func seasons(ctx context.Context, db *sql.DB, cutoff string) ([]season, error) {
 	return out, tx.Commit()
 }
 
-type dateGroup struct {
-	Dates []string
-	Time  string
-	Past  bool
-}
-
 func clock(s string) string {
 	if s == "" {
 		return ""
@@ -211,21 +206,21 @@ func clock(s string) string {
 	return strings.Replace(strings.TrimPrefix(strings.TrimSuffix(s, ":00"), "0"), ":", ".", 1)
 }
 func shortDate(s string) string { t, _ := time.Parse(time.DateOnly, s); return t.Format("2/1") }
-func (c course) Groups(today string) []dateGroup {
-	var groups []dateGroup
-	var prev session
-	for i, s := range c.Sessions {
-		if i == 0 || s.From != prev.From || s.To != prev.To || s.Note != prev.Note {
-			text := "kl. " + clock(s.From) + "–" + clock(s.To)
-			if s.Note != "" {
-				text += " (" + s.Note + ")"
-			}
-			groups = append(groups, dateGroup{Time: text, Past: true})
+
+func (c course) DisplayDuration() string {
+	duration := strings.TrimSpace(c.Duration)
+	if hours, ok := strings.CutSuffix(duration, "t"); ok {
+		if _, err := strconv.Atoi(hours); err == nil {
+			return hours + " t"
 		}
-		g := &groups[len(groups)-1]
-		g.Dates = append(g.Dates, s.Date)
-		g.Past = g.Past && s.Date < today
-		prev = s
 	}
-	return groups
+	return duration
+}
+
+func (s session) DisplayTime() string {
+	text := "kl. " + clock(s.From) + "–" + clock(s.To)
+	if s.Note != "" {
+		text += " (" + s.Note + ")"
+	}
+	return text
 }

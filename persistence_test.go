@@ -66,10 +66,16 @@ func TestFormLimits(t *testing.T) {
 	}
 }
 
-func TestGroups(t *testing.T) {
-	c := course{Sessions: []session{{"2026-01-01", "09:30", "12:00", ""}, {"2026-01-08", "09:30", "12:00", ""}, {"2026-01-15", "10:00", "", "*"}}}
-	groups := c.Groups("2026-01-15")
-	if len(groups) != 2 || len(groups[0].Dates) != 2 || !groups[0].Past || groups[1].Past || groups[0].Time != "kl. 9.30–12" || groups[1].Time != "kl. 10– (*)" {
-		t.Fatal(groups)
+func TestSessionDisplayTime(t *testing.T) {
+	for _, tc := range []struct {
+		session session
+		want    string
+	}{
+		{session{From: "09:30", To: "12:00"}, "kl. 9.30–12"},
+		{session{From: "10:00", Note: "*"}, "kl. 10– (*)"},
+	} {
+		if got := tc.session.DisplayTime(); got != tc.want {
+			t.Errorf("got %q, want %q", got, tc.want)
+		}
 	}
 }

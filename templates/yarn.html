@@ -16,8 +16,8 @@
 {{with .Yarn.Note}}<p class="yarn-note">{{.}}</p>{{end}}
 {{range .Yarn.Categories}}<section class="yarn-category">
   {{with .Name}}<h2>{{.}}</h2>{{end}}
-  {{with .Items}}<table class="yarn-table"><tbody>
-    {{range .}}<tr><td>{{.Name}}</td><td>{{.Detail}}</td><td>{{.Amount}}</td><td>{{.Price}}</td></tr>
+  {{with .Items}}<table class="yarn-table yarn-table--read" role="table"><tbody role="rowgroup">
+    {{range .}}<tr role="row"><td role="cell" class="yarn-name">{{.Name}}</td><td role="cell" class="yarn-detail">{{.Detail}}</td><td role="cell" class="yarn-amount">{{.Amount}}</td><td role="cell" class="yarn-price">{{.Price}}</td></tr>
     {{end}}</tbody></table>{{end}}
 </section>
 {{end}}

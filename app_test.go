@@ -187,7 +187,11 @@ func TestCourseForms(t *testing.T) {
 	if _, err := strconv.Atoi(id); err != nil {
 		t.Fatal(id)
 	}
-	contains(t, b.get("/side/kurs"), "Nytt kurs", "tel:+4670123", "Påmelding", "kl. 10–15 (*)", "13/12</span> og")
+	body := b.get("/side/kurs")
+	contains(t, body, "Nytt kurs", "tel:+4670123", "Påmelding", "13/12</time>", "20/12</time>")
+	if strings.Count(body, `<span class="kurs-time">kl. 10–15 (*)</span>`) != 2 {
+		t.Fatal("expected a time for each course date")
+	}
 	form.Set("title", "Endret")
 	form.Set("date", "2028-02-29")
 	form.Set("from", "11:00")
@@ -197,7 +201,7 @@ func TestCourseForms(t *testing.T) {
 		form.Del(k)
 	}
 	b.request("POST", path+"/"+id, form, 303)
-	contains(t, b.get("/side/kurs?vis=tidligere"), "Endret", "29/2")
+	contains(t, b.get("/side/kurs?vis=tidligere"), "Endret", "29/2", `<span class="kurs-time">kl. 11–</span>`)
 	b.request("POST", path+"/"+id+"/delete", form, 303)
 	b.request("POST", path+"/"+id+"/delete", form, 404)
 	for _, table := range []string{"course_contacts", "course_sessions"} {

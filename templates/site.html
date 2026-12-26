@@ -9,10 +9,12 @@
   <script defer src="/site.js"></script>
 </head>
 <body>
-  <div class="header-bar"><span>92 62 12 97</span><span>TIR/TOR 10:00-18:00</span><a href="https://goo.gl/maps/g26t1xp4ph33bN4G7">Ulvedalsveien 150, 2020 Skedsmokorset</a></div>
-  <div class="logo"><img src="/logo.svg" fetchpriority="high" alt="Go og varm" width="346" height="125"></div>
-  <nav>{{range .Nav}}<a href="{{.Path}}">{{.Label}}</a>{{end}}</nav>
-  {{if .Sidebar}}<div class="page-with-sidebar"><aside class="sidebar">{{range .Sidebar}}<a href="{{.Path}}">{{.Label}}</a>{{end}}</aside>{{end}}
+  <header>
+    <div class="header-bar"><a href="tel:+4792621297">92 62 12 97</a><span>TIR/TOR 10:00-18:00</span><a class="header-address" href="https://goo.gl/maps/g26t1xp4ph33bN4G7">Ulvedalsveien 150, 2020 Skedsmokorset</a></div>
+    <div class="logo"><img src="/logo.svg" fetchpriority="high" alt="Go og varm" width="346" height="125"></div>
+    <nav class="site-nav" aria-label="Hovedmeny">{{range .Nav}}<a href="{{.Path}}"{{if eq .Path $.CurrentPath}} aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>
+  </header>
+  {{if .Sidebar}}<div class="page-with-sidebar"><nav class="sidebar" aria-label="Undersider">{{range .Sidebar}}<a href="{{.Path}}"{{if eq .Path $.CurrentPath}} aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
   <main>
     {{if eq .View "home"}}{{template "home" .}}
     {{else if eq .View "contact"}}{{template "contact" .}}
@@ -47,8 +49,8 @@
 </form>{{end}}
 
 {{define "home"}}
-<div class="thumbnail-row">
-  <img src="/front1.thumb.webp" alt=""><img src="/front2.thumb.webp" alt=""><img src="/front3.thumb.webp" alt=""><img src="/front4.thumb.webp" alt="">
+<div class="thumbnail-grid">
+  <img src="/front1.thumb.webp" alt="" width="168" height="200"><img src="/front2.thumb.webp" alt="" width="300" height="200"><img src="/front3.thumb.webp" alt="" width="300" height="200"><img src="/front4.thumb.webp" alt="" width="300" height="200">
 </div>
 <p><strong>Velkommen til gårdsbutikken Go' og varm på Søndre Holm.</strong></p>
 <p>Her selges norske saueskinn og skinnfeller, ull og silke til toving, filting og spinning, ullgarn fra bl.a. Leine Merino, Askeladden og Hillesvåg, mønster, knapper, ullsåler og mye annet rart!</p>

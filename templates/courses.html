@@ -10,15 +10,21 @@
   <div class="kurs-list">
   {{range .Courses}}
     <article class="kurs-row" id="course-{{.ID}}">
-      <div class="kurs-dates">
-        {{range .Groups $.Today}}
-        <div class="kurs-date-group{{if .Past}} kurs-date-group--past{{end}}">
-          {{$dates := .Dates}}{{range $i,$date := .Dates}}{{if $i}}{{if last $i (len $dates)}} og {{else}}, {{end}}{{end}}<span class="kurs-date{{if lt $date $.Today}} kurs-date--past{{end}}">{{shortDate $date}}</span>{{end}}
-          <span class="kurs-time">{{.Time}}</span>
-        </div>{{end}}
+      <header class="kurs-card-header">
+        <h3 class="kurs-title">{{.Title}}</h3>
+        {{if $.Admin}}{{template "editor" (editor $ .)}}{{end}}
+      </header>
+      <div class="kurs-schedule">
+        <div class="kurs-dates">
+          {{range .Sessions}}
+          <div class="kurs-session{{if lt .Date $.Today}} kurs-session--past{{end}}">
+            <time datetime="{{.Date}}" class="kurs-date">{{shortDate .Date}}</time>
+            <span class="kurs-time">{{.DisplayTime}}</span>
+          </div>{{end}}
+        </div>
+        {{with .DisplayDuration}}<span class="kurs-duration">Totalt {{.}}</span>{{end}}
       </div>
       <div class="kurs-main">
-        <div class="kurs-title">{{.Title}}</div>
         {{with .Arranger}}<div class="kurs-arranger">{{.}}</div>{{end}}
         {{with .Venue}}<div class="kurs-venue">{{.}}</div>{{end}}
         {{with .Contacts}}<div class="kurs-contact">{{range .}}
@@ -26,9 +32,6 @@
           {{else}}<span class="kurs-contact-item">{{or .Label .Value}}</span>{{end}}
         {{end}}</div>{{end}}
         {{with .Notes}}<div class="kurs-notes">{{.}}</div>{{end}}
-      </div>
-      <div class="kurs-row-right"><div class="kurs-duration">{{.Duration}}</div>
-        {{if $.Admin}}{{template "editor" (editor $ .)}}{{end}}
       </div>
     </article>
   {{end}}

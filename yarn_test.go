@@ -47,7 +47,8 @@ func TestYarn(t *testing.T) {
 		t.Fatal(to)
 	}
 	body := b.get(public)
-	contains(t, body, "Pris pr. 15.05.2024", "<h2>Askeladden</h2>", "<td>Lovikka 0,6</td><td>natur, grå 60 m</td><td>100 g</td><td>183,-</td>", "350m, 175m, 117m")
+	contains(t, body, "Pris pr. 15.05.2024", "<h2>Askeladden</h2>", "350m, 175m, 117m",
+		`<td role="cell" class="yarn-name">Lovikka 0,6</td><td role="cell" class="yarn-detail">natur, grå 60 m</td><td role="cell" class="yarn-amount">100 g</td><td role="cell" class="yarn-price">183,-</td>`)
 	if strings.Contains(body, "<textarea") || strings.Contains(body, "Lagre") || strings.Contains(body, "<th") || strings.Count(body, "<table") != 9 {
 		t.Fatal("unexpected public page")
 	}
@@ -93,7 +94,8 @@ func TestYarn(t *testing.T) {
 	form["price"][2] = "99,-"
 	b.request("POST", admin, form, 303)
 	b.cookie = nil
-	contains(t, b.request("GET", public, nil, 200).Body.String(), "Ny pris", "<h2>Merke</h2>", "<td>Garn &lt;b&gt;</td><td>rød</td><td>50 g</td><td>99,-</td>", "<h2>Tom</h2>")
+	contains(t, b.request("GET", public, nil, 200).Body.String(), "Ny pris", "<h2>Merke</h2>", "<h2>Tom</h2>",
+		`<td role="cell" class="yarn-name">Garn &lt;b&gt;</td><td role="cell" class="yarn-detail">rød</td><td role="cell" class="yarn-amount">50 g</td><td role="cell" class="yarn-price">99,-</td>`)
 	names, rows = b.yarnRows()
 	if !slices.Equal(names, []string{"Merke", "Tom"}) || len(rows) != 1 {
 		t.Fatal(names, rows)
