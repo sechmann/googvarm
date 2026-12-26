@@ -30,7 +30,7 @@ type browser struct {
 
 func start(t *testing.T, path string) *browser {
 	t.Helper()
-	db, err := openDatabase(path, "")
+	db, err := openDatabase(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -215,7 +215,7 @@ func TestRestartAndFilter(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.app.db.Close()
-	db, err := openDatabase(path, "")
+	db, err := openDatabase(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -228,47 +228,29 @@ func TestRestartAndFilter(t *testing.T) {
 		}
 	}
 }
-func TestImport(t *testing.T) {
-	dir := t.TempDir()
-	src, dest := filepath.Join(dir, "old.db"), filepath.Join(dir, "new.db")
-	db, err := sql.Open("sqlite", src)
+
+func TestUnknownDatabaseIsNotModified(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "unrelated.db")
+	db, err := sql.Open("sqlite", path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = db.Exec(`CREATE TABLE categories(id,name,slug);INSERT INTO categories VALUES(8,'Sau','sau'),(12,'Alpakkagarn','alpakkagarn');
- CREATE TABLE products(id,category_id,name,price,description,image); INSERT INTO products VALUES(3,8,'Skinn','100','',''),(21,12,'Babysilk','','','');
- CREATE TABLE courses(id,title,duration,arranger,venue,notes,sessions,contacts);
- INSERT INTO courses VALUES(42,'Test','5t','Ola','Oslo','Notat','[{"date":"2027-01-20","from":"12:00","to":null,"note":"*"}]','[{"kind":"email","value":"a@example.org"}]');`)
+	if _, err := db.Exec(`CREATE TABLE unrelated(id INTEGER PRIMARY KEY)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	before, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	db.Close()
-	before, _ := os.ReadFile(src)
-	if _, err = openDatabase(src, ""); err == nil {
-		t.Fatal("opened legacy file in place")
+	if db, err := openDatabase(path); err == nil {
+		db.Close()
+		t.Fatal("accepted an unrelated database")
 	}
-	target, err := openDatabase(dest, src)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer target.Close()
-	if _, err = openDatabase(dest, src); err == nil {
-		t.Fatal("overwrote existing DB")
-	}
-	after, _ := os.ReadFile(src)
-	if string(before) != string(after) {
-		t.Fatal("source changed")
-	}
-	var categories, products int
-	if err = target.QueryRow("SELECT (SELECT count(*) FROM categories), (SELECT count(*) FROM products)").Scan(&categories, &products); err != nil || categories != 1 || products != 1 {
-		t.Fatal("alpakkagarn imported", categories, products, err)
-	}
-	list, err := seasons(t.Context(), target, "")
-	if err != nil || len(list) != 1 || len(list[0].Courses) != 1 {
-		t.Fatal(err, list)
-	}
-	c := list[0].Courses[0]
-	if c.ID != 42 || c.Sessions[0].Note != "*" || c.Contacts[0].Value != "a@example.org" {
-		t.Fatal(c)
+	after, err := os.ReadFile(path)
+	if err != nil || string(before) != string(after) {
+		t.Fatal("unrelated database changed", err)
 	}
 }

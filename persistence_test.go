@@ -1,9 +1,6 @@
 package main
 
 import (
-	"errors"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -18,20 +15,6 @@ func TestExpiredLogin(t *testing.T) {
 	}
 	if strings.Contains(b.get("/side/kurs"), "Nytt kurs") {
 		t.Error("expired login still active")
-	}
-}
-
-func TestImportFailureLeavesNoDestination(t *testing.T) {
-	dir := t.TempDir()
-	source := filepath.Join(dir, "missing.db")
-	destination := filepath.Join(dir, "new.db")
-	if _, err := openDatabase(destination, source); err == nil {
-		t.Fatal("expected missing source error")
-	}
-	for _, path := range []string{source, destination} {
-		if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
-			t.Fatalf("unexpected file %s: %v", path, err)
-		}
 	}
 }
 

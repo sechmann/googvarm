@@ -3,7 +3,7 @@
 # gzip'd, with simple retention. Run via googvarm-backup.timer.
 set -euo pipefail
 
-DB="${DB:-/var/lib/googvarm/googvarm-go.db}"
+DB="${DB:-/var/lib/googvarm/googvarm.db}"
 DEST="${DEST:-/var/backups/googvarm}"
 KEEP_DAYS="${KEEP_DAYS:-30}"
 

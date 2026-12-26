@@ -31,20 +31,9 @@ Outside the dev task, login requires `ADMIN_PASSWORD_HASH`.
 
 ## SQLite data
 
-A new database is seeded from `db/seed.json` once. If `db/googvarm.db`
-exists and `db/googvarm-go.db` does not, `mise run dev` imports the former
-instead. Setting `DB_PATH` disables automatic import in development.
-
-For a manual import, stop the source app and run this before first startup:
-
-```sh
-mise run build
-dist/googvarm -import db/googvarm.db -db db/googvarm-go.db
-```
-
-The importer reads the source without modifying it and requires a new
-destination. It preserves IDs and the order of course sessions and contacts.
-Admin sessions and login attempts are not transferred.
+The app creates `db/googvarm.db` on first startup, using the embedded
+`db/seed.json` and product images. Set `DB_PATH` or pass `-db` to choose
+another file. Subsequent starts apply pending migrations without re-seeding.
 
 ## Development workflow
 
@@ -78,7 +67,7 @@ See [the NixOS module](nix/README.md) for HTTPS, deployment and upgrades.
 
 | Environment variable | Default | Meaning |
 |---|---|---|
-| `DB_PATH` | `db/googvarm-go.db` | SQLite file; parent directory must exist |
+| `DB_PATH` | `db/googvarm.db` | SQLite file; parent directory must exist |
 | `PORT` | `3000` | HTTP port on `127.0.0.1` |
 | `TZ` | `Europe/Oslo` | Course calendar timezone |
 | `ADMIN_PASSWORD_HASH` | unset | bcrypt hash; unset disables login |

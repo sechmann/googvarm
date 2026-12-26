@@ -34,8 +34,7 @@ func env(key, fallback string) string {
 }
 
 func run() error {
-	file := flag.String("db", env("DB_PATH", "db/googvarm-go.db"), "SQLite database path")
-	legacy := flag.String("import", "", "import a legacy SQLite database read-only into a new -db and exit")
+	file := flag.String("db", env("DB_PATH", "db/googvarm.db"), "SQLite database path")
 	hash := flag.Bool("hash-password", false, "read a password from stdin and print its bcrypt hash")
 	flag.Parse()
 	if *hash {
@@ -54,15 +53,11 @@ func run() error {
 		fmt.Println(string(encoded))
 		return nil
 	}
-	db, err := openDatabase(*file, *legacy)
+	db, err := openDatabase(*file)
 	if err != nil {
 		return err
 	}
 	defer db.Close()
-	if *legacy != "" {
-		log.Println("Imported catalog and courses into", *file)
-		return nil
-	}
 	ttl, err := strconv.Atoi(env("SESSION_TTL_DAYS", "14"))
 	if err != nil || ttl < 1 || ttl > 365 {
 		return errors.New("SESSION_TTL_DAYS must be 1..365")

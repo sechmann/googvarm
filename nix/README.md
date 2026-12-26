@@ -56,11 +56,9 @@ flake. After a password change, restart `googvarm` and run
 
 ## Database
 
-The service stores data in `/var/lib/googvarm/googvarm-go.db` and applies
-pending migrations on startup. If that file is missing, the module imports
-`googvarm.db` from the same directory when present, otherwise it uses the
-embedded seed data. Stop writes to the source before the first import.
-See [SQLite data](../README.md#sqlite-data) for import details.
+The service stores data in `/var/lib/googvarm/googvarm.db` and applies
+pending migrations on startup. The app creates a missing database from the
+embedded seed data. Existing databases are not re-seeded.
 
 ## Options
 

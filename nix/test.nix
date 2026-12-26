@@ -24,7 +24,7 @@ pkgs.testers.runNixOSTest {
 
     https = "curl -fsSk --max-time 10"
     base = "https://googvarm.test"
-    db = "/var/lib/googvarm/googvarm-go.db"
+    db = "/var/lib/googvarm/googvarm.db"
     jar = "/tmp/jar"
     machine.wait_for_unit("googvarm.service")
     machine.wait_until_succeeds("curl -fsS http://127.0.0.1:3000/healthz")

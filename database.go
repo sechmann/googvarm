@@ -38,10 +38,10 @@ func connect(path, mode string) (*sql.DB, error) {
 	return db, nil
 }
 
-func openDatabase(path, legacy string) (*sql.DB, error) {
+func openDatabase(path string) (*sql.DB, error) {
 	_, err := os.Stat(path)
 	if errors.Is(err, os.ErrNotExist) {
-		if err := createDatabase(path, legacy); err != nil {
+		if err := createDatabase(path); err != nil {
 			return nil, err
 		}
 		return connect(path, "rw")
@@ -49,14 +49,11 @@ func openDatabase(path, legacy string) (*sql.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	if legacy != "" {
-		return nil, errors.New("import requires a new destination")
-	}
 	db, err := connect(path, "rw")
 	if err != nil {
 		return nil, err
 	}
-	if err = initialize(db, legacy); err != nil {
+	if err = initialize(db); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -65,7 +62,7 @@ func openDatabase(path, legacy string) (*sql.DB, error) {
 
 // Only publish a complete database. Closing the sole connection checkpoints
 // the WAL; linking the new file fails rather than replacing another writer's DB.
-func createDatabase(path, legacy string) error {
+func createDatabase(path string) error {
 	dir, err := os.MkdirTemp(filepath.Dir(path), ".googvarm-*")
 	if err != nil {
 		return err
@@ -76,7 +73,7 @@ func createDatabase(path, legacy string) error {
 	if err != nil {
 		return err
 	}
-	if err = initialize(db, legacy); err != nil {
+	if err = initialize(db); err != nil {
 		db.Close()
 		return err
 	}
@@ -89,14 +86,14 @@ func createDatabase(path, legacy string) error {
 	return os.Link(tmp, path)
 }
 
-func initialize(db *sql.DB, legacy string) error {
+func initialize(db *sql.DB) error {
 	var existing, managed int
 	err := db.QueryRow(`SELECT count(*),count(*) FILTER(WHERE name='go_migrations') FROM sqlite_master WHERE type='table'`).Scan(&existing, &managed)
 	if err != nil {
 		return err
 	}
 	if existing > 0 && managed == 0 {
-		return errors.New("not a Go database; use -import with a new -db path")
+		return errors.New("unrecognized database schema; choose a new -db path")
 	}
 	if _, err = db.Exec(`PRAGMA journal_mode=WAL`); err != nil {
 		return err
@@ -128,29 +125,21 @@ func initialize(db *sql.DB, legacy string) error {
 	if managed != 0 {
 		return errors.New("incomplete initialization: inspect database before retrying with a new path")
 	}
-	var snap snapshot
-	source := "seed"
-	if legacy != "" {
-		source = "legacy"
-		snap, err = legacyData(legacy)
-	} else {
-		var b []byte
-		b, err = data.ReadFile("db/seed.json")
-		if err == nil {
-			err = json.Unmarshal(b, &snap)
-		}
-	}
+	b, err := data.ReadFile("db/seed.json")
 	if err != nil {
 		return err
 	}
-	if err = snap.install(db, source); err != nil {
+	var seed seedData
+	if err = json.Unmarshal(b, &seed); err != nil {
+		return err
+	}
+	if err = seed.install(db); err != nil {
 		return err
 	}
 	return adoptImages(db)
 }
 
-// adoptImages copies the original product images into the database. Seed data,
-// legacy imports and older databases only hold their filenames.
+// adoptImages copies bundled product images referenced by filename into SQLite.
 func adoptImages(db *sql.DB) error {
 	ctx := context.Background()
 	tx, err := db.Begin()
@@ -183,46 +172,13 @@ func adoptImages(db *sql.DB) error {
 	return tx.Commit()
 }
 
-type snapshot struct {
+type seedData struct {
 	Categories []store.Category
 	Products   []store.Product
 	Courses    []course
 }
 
-// Read a consistent snapshot, without importing old login sessions, migration
-// state or the discontinued alpakkagarn category.
-func legacyData(path string) (snapshot, error) {
-	var s snapshot
-	db, err := connect(path, "ro")
-	if err != nil {
-		return s, err
-	}
-	defer db.Close()
-	tx, err := db.Begin()
-	if err != nil {
-		return s, err
-	}
-	defer tx.Rollback()
-	for _, q := range []struct {
-		sql  string
-		dest any
-	}{
-		{`SELECT json_group_array(json_object('id',id,'name',name,'slug',slug)) FROM categories WHERE slug<>'alpakkagarn'`, &s.Categories},
-		{`SELECT json_group_array(json_object('id',id,'category_id',category_id,'name',name,'price',price,'description',description,'image',image)) FROM products WHERE category_id NOT IN (SELECT id FROM categories WHERE slug='alpakkagarn')`, &s.Products},
-		{`SELECT json_group_array(json_object('id',id,'title',title,'duration',duration,'arranger',arranger,'venue',venue,'notes',notes,'sessions',json(sessions),'contacts',json(contacts))) FROM courses`, &s.Courses},
-	} {
-		var raw []byte
-		if err = tx.QueryRow(q.sql).Scan(&raw); err != nil {
-			return s, err
-		}
-		if err = json.Unmarshal(raw, q.dest); err != nil {
-			return s, err
-		}
-	}
-	return s, tx.Commit()
-}
-
-func (s snapshot) install(db *sql.DB, source string) error {
+func (s seedData) install(db *sql.DB) error {
 	tx, err := db.Begin()
 	if err != nil {
 		return err
@@ -249,7 +205,7 @@ func (s snapshot) install(db *sql.DB, source string) error {
 			return err
 		}
 	}
-	if _, err = tx.Exec(`INSERT INTO initialization(source) VALUES (?)`, source); err != nil {
+	if _, err = tx.Exec(`INSERT INTO initialization(source) VALUES ('seed')`); err != nil {
 		return err
 	}
 	return tx.Commit()

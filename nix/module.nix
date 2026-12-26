@@ -11,7 +11,7 @@ let
 
   flakePackages = self.packages.${pkgs.stdenv.hostPlatform.system};
   stateDir = "/var/lib/googvarm";
-  database = "${stateDir}/googvarm-go.db";
+  database = "${stateDir}/googvarm.db";
 
   backupScript = pkgs.writeShellApplication {
     name = "googvarm-backup";
@@ -234,11 +234,6 @@ in
       description = "Go' og varm website";
       wantedBy = [ "multi-user.target" ];
       after = [ "network.target" ];
-      preStart = ''
-        if [ -f ${stateDir}/googvarm.db ] && [ ! -e ${database} ]; then
-          ${lib.getExe cfg.package} -import ${stateDir}/googvarm.db -db ${database}
-        fi
-      '';
       environment = {
         PORT = toString cfg.port;
         DB_PATH = database;

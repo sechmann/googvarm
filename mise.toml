@@ -15,9 +15,6 @@ run = "go build -trimpath -o dist/googvarm ."
 depends = ["build"]
 run = """
 set -eu
-if [ -z "${DB_PATH:-}" ] && [ -f db/googvarm.db ] && [ ! -e db/googvarm-go.db ]; then
-  dist/googvarm -import db/googvarm.db -db db/googvarm-go.db
-fi
 if [ -z "${ADMIN_PASSWORD_HASH:-}" ]; then
   ADMIN_PASSWORD_HASH=$(printf '%s' 'dev-admin-password' | dist/googvarm -hash-password)
   export ADMIN_PASSWORD_HASH
