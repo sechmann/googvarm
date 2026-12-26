@@ -1,6 +1,9 @@
 [tools]
-go = "1.26"
+go = "1.27.5"
 "ubi:sqlc-dev/sqlc" = "1.30.0"
+golangci-lint = "2.15.0"
+"go:honnef.co/go/tools/cmd/staticcheck" = "0.8.2"
+"go:golang.org/x/vuln/cmd/govulncheck" = "1.9.0"
 
 [tasks.generate]
 run = "sqlc generate"
@@ -28,3 +31,26 @@ run = "dist/googvarm"
 
 [tasks.test]
 run = "go test ./..."
+
+[tasks.check]
+description = "Run all checks"
+depends = ["check:*"]
+
+[tasks."check:fmt"]
+description = "Check formatting (fix with gofmt -w .)"
+run = """
+files=$(gofmt -l .) || exit 1
+[ -z "$files" ] || { printf 'Not formatted:\\n%s\\n' "$files" >&2; exit 1; }
+"""
+
+[tasks."check:golangci-lint"]
+description = "Run golangci-lint"
+run = "golangci-lint run"
+
+[tasks."check:staticcheck"]
+description = "Run staticcheck"
+run = "staticcheck ./..."
+
+[tasks."check:govulncheck"]
+description = "Check dependencies for known vulnerabilities"
+run = "govulncheck ./..."

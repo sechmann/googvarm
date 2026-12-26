@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"net/url"
 	"strings"
 	"time"
@@ -22,39 +21,44 @@ type contact struct{ Kind, Value, Label string }
 
 var validate = validator.New()
 
+// userError is a complete sentence shown to the admin, unlike other Go errors.
+type userError string
+
+func (e userError) Error() string { return string(e) }
+
 func (c course) validate() error {
 	if validate.Var(c.Title, "required,max=200") != nil {
-		return errors.New("Tittelen må inneholde 1 til 200 tegn.")
+		return userError("Tittelen må inneholde 1 til 200 tegn.")
 	}
 	if validate.Var([]string{c.Duration, c.Arranger, c.Venue, c.Notes}, "dive,max=500") != nil {
-		return errors.New("Varighet, arrangør, sted og notater kan ha maks 500 tegn hver.")
+		return userError("Varighet, arrangør, sted og notater kan ha maks 500 tegn hver.")
 	}
 	if len(c.Sessions) < 1 || len(c.Sessions) > 60 {
-		return errors.New("Kurset må ha mellom 1 og 60 økter.")
+		return userError("Kurset må ha mellom 1 og 60 økter.")
 	}
 	for _, s := range c.Sessions {
 		if validate.Var(s.Date, "datetime=2006-01-02") != nil || strings.HasPrefix(s.Date, "0000") {
-			return errors.New("Ugyldig dato.")
+			return userError("Ugyldig dato.")
 		}
 		if validate.Var(s.From, "len=5,datetime=15:04") != nil || validate.Var(s.To, "omitempty,len=5,datetime=15:04") != nil {
-			return errors.New("Ugyldig klokkeslett. Bruk tt:mm.")
+			return userError("Ugyldig klokkeslett. Bruk tt:mm.")
 		}
 		if validate.Var(s.Note, "max=500") != nil {
-			return errors.New("Merknaden kan ha maks 500 tegn.")
+			return userError("Merknaden kan ha maks 500 tegn.")
 		}
 	}
 	if len(c.Contacts) > 20 {
-		return errors.New("Maks 20 kontakter per kurs.")
+		return userError("Maks 20 kontakter per kurs.")
 	}
 	for _, v := range c.Contacts {
 		if validate.Var(v.Kind, "oneof=email phone link") != nil {
-			return errors.New("Ugyldig kontakttype.")
+			return userError("Ugyldig kontakttype.")
 		}
 		if validate.Var(v.Value, "required,max=300") != nil || validate.Var(v.Label, "max=300") != nil {
-			return errors.New("Kontaktfeltene må ha en verdi og kan ha maks 300 tegn.")
+			return userError("Kontaktfeltene må ha en verdi og kan ha maks 300 tegn.")
 		}
 		if v.Kind == "link" && !webURL(v.Value) {
-			return errors.New("Lenker må starte med http:// eller https://.")
+			return userError("Lenker må starte med http:// eller https://.")
 		}
 	}
 	return nil
@@ -87,7 +91,7 @@ func parseCourse(f url.Values) (course, error) {
 	c := course{Course: store.Course{Title: get("title"), Duration: get("duration"), Arranger: get("arranger"), Venue: get("venue"), Notes: get("notes")}}
 	n, k := len(f["date"]), len(f["kind"])
 	if len(f["from"]) != n || len(f["to"]) != n || len(f["note"]) != n || len(f["value"]) != k || len(f["label"]) != k || k > 20 || n > 60 {
-		return c, errors.New("Ugyldig antall økter eller kontakter.")
+		return c, userError("Ugyldig antall økter eller kontakter.")
 	}
 	for i, d := range f["date"] {
 		c.Sessions = append(c.Sessions, session{d, f["from"][i], f["to"][i], strings.TrimSpace(f["note"][i])})

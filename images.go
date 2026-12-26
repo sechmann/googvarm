@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"encoding/binary"
-	"errors"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -20,7 +19,7 @@ const (
 	thumbSize = 800  // Width; shown at up to 400 CSS pixels.
 )
 
-var errImage = errors.New("Bildet kunne ikke leses. Bruk JPEG, PNG eller WebP.")
+var errImage = userError("Bildet kunne ikke leses. Bruk JPEG, PNG eller WebP.")
 
 // productImages re-encodes an upload, which also strips metadata such as GPS position.
 func productImages(raw []byte) (full, thumb []byte, err error) {
@@ -29,7 +28,7 @@ func productImages(raw []byte) (full, thumb []byte, err error) {
 		return nil, nil, errImage
 	}
 	if cfg.Width > maxPixels/cfg.Height {
-		return nil, nil, errors.New("Bildet har for høy oppløsning. Maks 50 megapiksler.")
+		return nil, nil, userError("Bildet har for høy oppløsning. Maks 50 megapiksler.")
 	}
 	src, _, err := image.Decode(bytes.NewReader(raw))
 	if err != nil {

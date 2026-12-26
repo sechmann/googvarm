@@ -1,0 +1,11 @@
+version: "2"
+linters:
+  exclusions:
+    presets: [std-error-handling] # Unchecked Close, Fprintln etc.
+  settings:
+    errcheck:
+      exclude-functions:
+        - (*database/sql.Tx).Rollback # Deferred; does nothing after Commit.
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

@@ -35,13 +35,13 @@ func parseProduct(f url.Values) (product, error) {
 	get := func(k string) string { return strings.TrimSpace(strings.ReplaceAll(f.Get(k), "\r\n", "\n")) }
 	p := product{Product: store.Product{Name: get("name"), Price: get("price"), Description: get("description")}, RemoveImage: f.Get("remove_image") != ""}
 	if validate.Var(p.Name, "required,max=200") != nil {
-		return p, errors.New("Navnet må inneholde 1 til 200 tegn.")
+		return p, userError("Navnet må inneholde 1 til 200 tegn.")
 	}
 	if validate.Var(p.Price, "max=200") != nil {
-		return p, errors.New("Prisen kan ha maks 200 tegn.")
+		return p, userError("Prisen kan ha maks 200 tegn.")
 	}
 	if validate.Var(p.Description, "max=5000") != nil {
-		return p, errors.New("Beskrivelsen kan ha maks 5000 tegn.")
+		return p, userError("Beskrivelsen kan ha maks 5000 tegn.")
 	}
 	return p, nil
 }
@@ -57,7 +57,7 @@ func (p *product) readImage(r *http.Request) error {
 	}
 	defer file.Close()
 	if header.Size > 20<<20 {
-		return errors.New("Bildet kan være maks 20 MB.")
+		return userError("Bildet kan være maks 20 MB.")
 	}
 	raw, err := io.ReadAll(file)
 	if err != nil {
@@ -164,7 +164,7 @@ func (a *application) products(w http.ResponseWriter, r *http.Request) {
 		a.failure(w, r, err)
 		return
 	}
-	a.render(w, r, 200, page{View: "products", Title: cat.Name, Slug: cat.Slug, Products: products})
+	a.render(w, r, http.StatusOK, page{View: "products", Title: cat.Name, Slug: cat.Slug, Products: products})
 }
 
 // productTarget resolves the category and optional product ID in an admin URL.
@@ -195,7 +195,7 @@ func (a *application) saveProduct(w http.ResponseWriter, r *http.Request) {
 		err = p.readImage(r)
 	}
 	if err != nil {
-		a.render(w, r, 400, page{Title: "Kunne ikke lagre produktet", View: "invalid", Return: "/products/" + cat.Slug, Message: err.Error()})
+		a.render(w, r, http.StatusBadRequest, page{Title: "Kunne ikke lagre produktet", View: "invalid", Return: "/products/" + cat.Slug, Message: err.Error()})
 		return
 	}
 	p.ID, p.CategoryID = id, cat.ID
@@ -203,13 +203,13 @@ func (a *application) saveProduct(w http.ResponseWriter, r *http.Request) {
 		a.failure(w, r, err)
 		return
 	}
-	http.Redirect(w, r, fmt.Sprintf("/products/%s#product-%d", cat.Slug, p.ID), 303)
+	http.Redirect(w, r, fmt.Sprintf("/products/%s#product-%d", cat.Slug, p.ID), http.StatusSeeOther)
 }
 
 func (a *application) moveProduct(w http.ResponseWriter, r *http.Request) {
 	offset := map[string]int{"up": -1, "down": 1}[r.PostForm.Get("direction")]
 	if offset == 0 {
-		http.Error(w, "Ugyldig retning.", 400)
+		http.Error(w, "Ugyldig retning.", http.StatusBadRequest)
 		return
 	}
 	cat, id, err := a.productTarget(r)
@@ -220,7 +220,7 @@ func (a *application) moveProduct(w http.ResponseWriter, r *http.Request) {
 		a.failure(w, r, err)
 		return
 	}
-	http.Redirect(w, r, fmt.Sprintf("/products/%s#product-%d", cat.Slug, id), 303)
+	http.Redirect(w, r, fmt.Sprintf("/products/%s#product-%d", cat.Slug, id), http.StatusSeeOther)
 }
 
 func (a *application) deleteProduct(w http.ResponseWriter, r *http.Request) {
@@ -232,7 +232,7 @@ func (a *application) deleteProduct(w http.ResponseWriter, r *http.Request) {
 		a.failure(w, r, err)
 		return
 	}
-	http.Redirect(w, r, "/products/"+cat.Slug, 303)
+	http.Redirect(w, r, "/products/"+cat.Slug, http.StatusSeeOther)
 }
 
 func (a *application) productImage(w http.ResponseWriter, r *http.Request) {
@@ -248,7 +248,7 @@ func (a *application) productImage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		http.Error(w, "Noe gikk galt.", 500)
+		http.Error(w, "Noe gikk galt.", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", http.DetectContentType(img)) // JPEG or WebP

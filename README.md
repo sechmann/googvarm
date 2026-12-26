@@ -48,9 +48,11 @@ Admin sessions and login attempts are not transferred.
 
 ## Development workflow
 
-- `mise run build` → `dist/googvarm`. Go 1.26, no CGO required.
+- `mise run build` → `dist/googvarm`. Go 1.27, no CGO required.
 - `mise run test` → Go HTTP handler and persistence tests using isolated
   temporary SQLite files. `go test -race ./...` also checks for Go data races.
+- `mise run check` → formatting, golangci-lint, staticcheck and govulncheck. Run
+  one with e.g. `mise run check:fmt`.
 - Add forward migrations as `db/migrations/000002_description.up.sql`, etc.
   `golang-migrate` applies them on startup and tracks `go_migrations`. Don't
   edit deployed migrations or wrap them in explicit transactions.

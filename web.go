@@ -129,7 +129,7 @@ func (a *application) render(w http.ResponseWriter, r *http.Request, status int,
 	var b bytes.Buffer
 	if err := a.templates.ExecuteTemplate(&b, "layout", p); err != nil {
 		log.Print(err)
-		http.Error(w, "Noe gikk galt.", 500)
+		http.Error(w, "Noe gikk galt.", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -139,18 +139,20 @@ func (a *application) render(w http.ResponseWriter, r *http.Request, status int,
 }
 func (a *application) failure(w http.ResponseWriter, r *http.Request, err error) {
 	if errors.Is(err, sql.ErrNoRows) {
-		a.render(w, r, 404, page{Title: "Siden finnes ikke", View: "error"})
+		a.render(w, r, http.StatusNotFound, page{Title: "Siden finnes ikke", View: "error"})
 		return
 	}
 	log.Printf("%s %s: %v", r.Method, r.URL.Path, err)
-	a.render(w, r, 500, page{Title: "Beklager!", View: "error", Message: "Noe gikk galt. Prøv igjen senere."})
+	a.render(w, r, http.StatusInternalServerError, page{Title: "Beklager!", View: "error", Message: "Noe gikk galt. Prøv igjen senere."})
 }
 
 func (a *application) routes() http.Handler {
 	pages := http.NewServeMux()
-	pages.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { a.render(w, r, 200, page{Title: "Hjem", View: "home"}) })
+	pages.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		a.render(w, r, http.StatusOK, page{Title: "Hjem", View: "home"})
+	})
 	pages.HandleFunc("GET /kontakt", func(w http.ResponseWriter, r *http.Request) {
-		a.render(w, r, 200, page{Title: "Kontakt", View: "contact"})
+		a.render(w, r, http.StatusOK, page{Title: "Kontakt", View: "contact"})
 	})
 	pages.HandleFunc("GET /side/kurs", a.courses)
 	pages.HandleFunc("GET /side/garn", a.yarn)
@@ -160,17 +162,17 @@ func (a *application) routes() http.Handler {
 			a.failure(w, r, sql.ErrNoRows)
 			return
 		}
-		a.render(w, r, 200, page{Title: title, View: "static"})
+		a.render(w, r, http.StatusOK, page{Title: title, View: "static"})
 	})
 	pages.HandleFunc("GET /products/{slug}", a.products)
 	for _, s := range nav {
 		if len(s.Children) > 0 && !strings.Contains(s.Path[1:], "/") {
-			pages.Handle("GET "+s.Path, http.RedirectHandler(s.Children[0].Path, 302))
+			pages.Handle("GET "+s.Path, http.RedirectHandler(s.Children[0].Path, http.StatusFound))
 		}
 	}
-	pages.Handle("GET /saueskinn", http.RedirectHandler("/products/saueskinn", 301))
-	pages.Handle("GET /toving", http.RedirectHandler("/products/ull-til-toving", 301))
-	pages.Handle("GET /side/prisliste-ullgarn", http.RedirectHandler("/side/garn", 301))
+	pages.Handle("GET /saueskinn", http.RedirectHandler("/products/saueskinn", http.StatusMovedPermanently))
+	pages.Handle("GET /toving", http.RedirectHandler("/products/ull-til-toving", http.StatusMovedPermanently))
+	pages.Handle("GET /side/prisliste-ullgarn", http.RedirectHandler("/side/garn", http.StatusMovedPermanently))
 	pages.HandleFunc("GET /login", a.loginForm)
 	pages.HandleFunc("POST /login", a.post(a.login, false))
 	pages.HandleFunc("POST /logout", a.post(a.logout, true))
@@ -187,7 +189,7 @@ func (a *application) routes() http.Handler {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		var n int
 		if err := a.db.QueryRowContext(r.Context(), "SELECT count(*) FROM initialization").Scan(&n); err != nil || n != 1 {
-			http.Error(w, "db unavailable", 503)
+			http.Error(w, "db unavailable", http.StatusServiceUnavailable)
 			return
 		}
 		fmt.Fprintln(w, "ok")
@@ -195,7 +197,7 @@ func (a *application) routes() http.Handler {
 	// Register exact asset URLs only, so other paths reach the site's own 404 page.
 	assets, _ := fs.Sub(web, "public")
 	files := http.FileServerFS(assets)
-	fs.WalkDir(assets, ".", func(path string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(assets, ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -210,6 +212,9 @@ func (a *application) routes() http.Handler {
 		}
 		return nil
 	})
+	if err != nil {
+		panic(err) // The assets are embedded, so this is a build error.
+	}
 	mux.HandleFunc("GET /products/uploads/{file}", a.productImage)
 	mux.Handle("/", a.sessions.LoadAndSave(pages))
 	protected := http.NewCrossOriginProtection().Handler(mux)
@@ -238,12 +243,12 @@ func (a *application) courses(w http.ResponseWriter, r *http.Request) {
 		a.failure(w, r, err)
 		return
 	}
-	a.render(w, r, 200, page{View: "courses", Title: "Kurs", Today: today, ShowPast: past, Seasons: list, New: course{Sessions: []session{{Date: today, From: "10:00", To: "15:00"}}}})
+	a.render(w, r, http.StatusOK, page{View: "courses", Title: "Kurs", Today: today, ShowPast: past, Seasons: list, New: course{Sessions: []session{{Date: today, From: "10:00", To: "15:00"}}}})
 }
 func (a *application) saveCourse(w http.ResponseWriter, r *http.Request) {
 	c, err := parseCourse(r.PostForm)
 	if err != nil {
-		a.render(w, r, 400, page{Title: "Kunne ikke lagre kurset", View: "invalid", Return: "/side/kurs", Message: err.Error()})
+		a.render(w, r, http.StatusBadRequest, page{Title: "Kunne ikke lagre kurset", View: "invalid", Return: "/side/kurs", Message: err.Error()})
 		return
 	}
 	if raw := r.PathValue("id"); raw != "" {
@@ -261,7 +266,7 @@ func (a *application) saveCourse(w http.ResponseWriter, r *http.Request) {
 	if r.PostForm.Get("vis") == "tidligere" {
 		target += "?vis=tidligere"
 	}
-	http.Redirect(w, r, fmt.Sprintf("%s#course-%d", target, c.ID), 303)
+	http.Redirect(w, r, fmt.Sprintf("%s#course-%d", target, c.ID), http.StatusSeeOther)
 }
 func (a *application) deleteCourse(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
@@ -278,5 +283,5 @@ func (a *application) deleteCourse(w http.ResponseWriter, r *http.Request) {
 		a.failure(w, r, sql.ErrNoRows)
 		return
 	}
-	http.Redirect(w, r, "/side/kurs", 303)
+	http.Redirect(w, r, "/side/kurs", http.StatusSeeOther)
 }

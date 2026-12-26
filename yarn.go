@@ -15,7 +15,7 @@ import (
 
 const maxYarnRows = 500 // Including category names.
 
-var errPartialYarn = errors.New("Tabellen kom ikke fram i sin helhet. Ingenting er endret.")
+var errPartialYarn = userError("Tabellen kom ikke fram i sin helhet. Ingenting er endret.")
 
 // yarnList is the whole price list. It is always edited and saved as one.
 type yarnList struct {
@@ -66,7 +66,7 @@ func parseYarn(f url.Values) (yarnList, error) {
 	var problem error
 	fail := func(format string, args ...any) {
 		if problem == nil {
-			problem = fmt.Errorf(format, args...)
+			problem = userError(fmt.Sprintf(format, args...))
 		}
 	}
 	if n > maxYarnRows {
@@ -131,18 +131,18 @@ func (a *application) yarn(w http.ResponseWriter, r *http.Request) {
 		a.failure(w, r, err)
 		return
 	}
-	a.render(w, r, 200, page{View: "yarn", Title: "Garn", Yarn: y, Saved: a.sessions.PopBool(r.Context(), "yarnSaved")})
+	a.render(w, r, http.StatusOK, page{View: "yarn", Title: "Garn", Yarn: y, Saved: a.sessions.PopBool(r.Context(), "yarnSaved")})
 }
 
 func (a *application) saveYarn(w http.ResponseWriter, r *http.Request) {
 	y, err := parseYarn(r.PostForm)
 	if errors.Is(err, errPartialYarn) {
 		// Don't show an editor that could overwrite the table with a part of it.
-		a.render(w, r, 400, page{Title: "Kunne ikke lagre tabellen", View: "invalid", Return: "/side/garn", Message: err.Error()})
+		a.render(w, r, http.StatusBadRequest, page{Title: "Kunne ikke lagre tabellen", View: "invalid", Return: "/side/garn", Message: err.Error()})
 		return
 	}
 	if err != nil {
-		a.render(w, r, 400, page{View: "yarn", Title: "Garn", Yarn: y, Message: err.Error()})
+		a.render(w, r, http.StatusBadRequest, page{View: "yarn", Title: "Garn", Yarn: y, Message: err.Error()})
 		return
 	}
 	if err = y.save(r.Context(), a.db); err != nil {
@@ -150,5 +150,5 @@ func (a *application) saveYarn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.sessions.Put(r.Context(), "yarnSaved", true)
-	http.Redirect(w, r, "/side/garn", 303)
+	http.Redirect(w, r, "/side/garn", http.StatusSeeOther)
 }

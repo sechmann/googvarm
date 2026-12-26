@@ -36,7 +36,7 @@ func (a *application) loginForm(w http.ResponseWriter, r *http.Request) {
 	if a.sessions.GetString(r.Context(), "csrf") == "" {
 		a.sessions.Put(r.Context(), "csrf", rand.Text())
 	}
-	a.render(w, r, 200, page{View: "login", Title: "Logg inn", Return: dest})
+	a.render(w, r, http.StatusOK, page{View: "login", Title: "Logg inn", Return: dest})
 }
 
 // Every mutation, including login, uses an explicit token in addition to the
@@ -44,7 +44,7 @@ func (a *application) loginForm(w http.ResponseWriter, r *http.Request) {
 func (a *application) post(next http.HandlerFunc, admin bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if admin && !a.sessions.GetBool(r.Context(), "admin") {
-			http.Error(w, "Krever admin-pålogging.", 403)
+			http.Error(w, "Krever admin-pålogging.", http.StatusForbidden)
 			return
 		}
 		limit := int64(1 << 20)
@@ -65,16 +65,16 @@ func (a *application) post(next http.HandlerFunc, admin bool) http.HandlerFunc {
 			}
 		}
 		if tooLarge := (*http.MaxBytesError)(nil); errors.As(err, &tooLarge) {
-			http.Error(w, "Skjemaet eller bildet er for stort.", 413)
+			http.Error(w, "Skjemaet eller bildet er for stort.", http.StatusRequestEntityTooLarge)
 			return
 		}
 		if err != nil {
-			http.Error(w, "Ugyldig skjema.", 400)
+			http.Error(w, "Ugyldig skjema.", http.StatusBadRequest)
 			return
 		}
 		expected := a.sessions.GetString(r.Context(), "csrf")
 		if expected == "" || subtle.ConstantTimeCompare([]byte(expected), []byte(r.PostForm.Get("_csrf"))) != 1 {
-			http.Error(w, "Ugyldig CSRF-token. Last siden på nytt.", 403)
+			http.Error(w, "Ugyldig CSRF-token. Last siden på nytt.", http.StatusForbidden)
 			return
 		}
 		next(w, r)
@@ -88,11 +88,11 @@ func (a *application) login(w http.ResponseWriter, r *http.Request) {
 		a.render(w, r, status, page{View: "login", Title: "Logg inn", Return: dest, Message: msg})
 	}
 	if a.sessions.GetBool(ctx, "admin") {
-		http.Redirect(w, r, dest, 303)
+		http.Redirect(w, r, dest, http.StatusSeeOther)
 		return
 	}
 	if a.cfg.hash == "" {
-		fail(503, "Innlogging er ikke konfigurert.")
+		fail(http.StatusServiceUnavailable, "Innlogging er ikke konfigurert.")
 		return
 	}
 	ip, _, _ := net.SplitHostPort(r.RemoteAddr)
@@ -109,7 +109,7 @@ func (a *application) login(w http.ResponseWriter, r *http.Request) {
 	}
 	id, err := q.ReserveAttempt(ctx, ip)
 	if errors.Is(err, sql.ErrNoRows) {
-		fail(429, "For mange forsøk. Prøv igjen om 15 minutter.")
+		fail(http.StatusTooManyRequests, "For mange forsøk. Prøv igjen om 15 minutter.")
 		return
 	}
 	if err != nil {
@@ -118,7 +118,7 @@ func (a *application) login(w http.ResponseWriter, r *http.Request) {
 	}
 	password := []byte(r.PostForm.Get("password"))
 	if len(password) > 72 || bcrypt.CompareHashAndPassword([]byte(a.cfg.hash), password) != nil {
-		fail(401, "Feil passord.")
+		fail(http.StatusUnauthorized, "Feil passord.")
 		return
 	}
 	if err = q.ForgetAttempt(ctx, id); err != nil {
@@ -131,7 +131,7 @@ func (a *application) login(w http.ResponseWriter, r *http.Request) {
 	}
 	a.sessions.Put(ctx, "admin", true)
 	a.sessions.Put(ctx, "csrf", rand.Text())
-	http.Redirect(w, r, dest, 303)
+	http.Redirect(w, r, dest, http.StatusSeeOther)
 }
 
 func (a *application) logout(w http.ResponseWriter, r *http.Request) {
@@ -139,5 +139,5 @@ func (a *application) logout(w http.ResponseWriter, r *http.Request) {
 		a.failure(w, r, err)
 		return
 	}
-	http.Redirect(w, r, localPath(r.PostForm.Get("return")), 303)
+	http.Redirect(w, r, localPath(r.PostForm.Get("return")), http.StatusSeeOther)
 }
