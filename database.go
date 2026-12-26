@@ -189,7 +189,8 @@ type snapshot struct {
 	Courses    []course
 }
 
-// Read a consistent snapshot, without importing old login sessions or migration state.
+// Read a consistent snapshot, without importing old login sessions, migration
+// state or the discontinued alpakkagarn category.
 func legacyData(path string) (snapshot, error) {
 	var s snapshot
 	db, err := connect(path, "ro")
@@ -206,8 +207,8 @@ func legacyData(path string) (snapshot, error) {
 		sql  string
 		dest any
 	}{
-		{`SELECT json_group_array(json_object('id',id,'name',name,'slug',slug)) FROM categories`, &s.Categories},
-		{`SELECT json_group_array(json_object('id',id,'category_id',category_id,'name',name,'price',price,'description',description,'image',image)) FROM products`, &s.Products},
+		{`SELECT json_group_array(json_object('id',id,'name',name,'slug',slug)) FROM categories WHERE slug<>'alpakkagarn'`, &s.Categories},
+		{`SELECT json_group_array(json_object('id',id,'category_id',category_id,'name',name,'price',price,'description',description,'image',image)) FROM products WHERE category_id NOT IN (SELECT id FROM categories WHERE slug='alpakkagarn')`, &s.Products},
 		{`SELECT json_group_array(json_object('id',id,'title',title,'duration',duration,'arranger',arranger,'venue',venue,'notes',notes,'sessions',json(sessions),'contacts',json(contacts))) FROM courses`, &s.Courses},
 	} {
 		var raw []byte

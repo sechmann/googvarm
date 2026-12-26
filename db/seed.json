@@ -31,11 +31,6 @@
       "slug": "ull-til-toving"
     },
     {
-      "id": 12,
-      "name": "Alpakkagarn",
-      "slug": "alpakkagarn"
-    },
-    {
       "id": 13,
       "name": "Ullsåler",
       "slug": "ullsaler"
@@ -201,22 +196,6 @@
       "price": "",
       "description": "Finfibret merinoull. Egner seg spesielt til nålefilting, smykker, dekor og skulpturell filting. Finnes i 30 farger + 3 meleringer.",
       "image": "20-1.webp"
-    },
-    {
-      "id": 21,
-      "category_id": 12,
-      "name": "Babysilk",
-      "price": "",
-      "description": "80% baby alpakka, 20% silke, 6 tr. strikkegarn. Vekt pr nøste: 50gr. Løpemeter pr nøste: 133m. Pinneanbefaling: 3-5. Strikkefasthet: p 3-3,5, 24 m = 10cm. Finnes i 34 farger, hvorav 5 er håndmalte. I tillegg finnes 4 med glitter.",
-      "image": ""
-    },
-    {
-      "id": 22,
-      "category_id": 12,
-      "name": "Tynn alpakka",
-      "price": "",
-      "description": "100% alpakka, 3 tr. strikkegarn. Vekt pr nøste: 50 gr. Løpemeter pr nøste: 167 m. Pinneanbefaling: 2,5-5. Strikkefasthet: 27 m i glattstrikk på p nr 3 = 10 cm, 19m glattstrikk med dobbeltgarn på pinne 4-4,5 = 10cm. Finnes i over 60 farger, hvorav 5 er håndmalt.",
-      "image": ""
     },
     {
       "id": 23,

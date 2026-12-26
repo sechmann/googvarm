@@ -116,7 +116,7 @@ func TestPublic(t *testing.T) {
 			t.Error(path)
 		}
 	}
-	for _, path := range []string{"/side/missing", "/products/missing", "/missing"} {
+	for _, path := range []string{"/side/missing", "/products/missing", "/products/alpakkagarn", "/missing"} {
 		b.request("GET", path, nil, 404)
 	}
 	b.request("GET", "/toving", nil, 301)
@@ -235,8 +235,8 @@ func TestImport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = db.Exec(`CREATE TABLE categories(id,name,slug);INSERT INTO categories VALUES(8,'Sau','sau');
- CREATE TABLE products(id,category_id,name,price,description,image); INSERT INTO products VALUES(3,8,'Skinn','100','','');
+	_, err = db.Exec(`CREATE TABLE categories(id,name,slug);INSERT INTO categories VALUES(8,'Sau','sau'),(12,'Alpakkagarn','alpakkagarn');
+ CREATE TABLE products(id,category_id,name,price,description,image); INSERT INTO products VALUES(3,8,'Skinn','100','',''),(21,12,'Babysilk','','','');
  CREATE TABLE courses(id,title,duration,arranger,venue,notes,sessions,contacts);
  INSERT INTO courses VALUES(42,'Test','5t','Ola','Oslo','Notat','[{"date":"2027-01-20","from":"12:00","to":null,"note":"*"}]','[{"kind":"email","value":"a@example.org"}]');`)
 	if err != nil {
@@ -258,6 +258,10 @@ func TestImport(t *testing.T) {
 	after, _ := os.ReadFile(src)
 	if string(before) != string(after) {
 		t.Fatal("source changed")
+	}
+	var categories, products int
+	if err = target.QueryRow("SELECT (SELECT count(*) FROM categories), (SELECT count(*) FROM products)").Scan(&categories, &products); err != nil || categories != 1 || products != 1 {
+		t.Fatal("alpakkagarn imported", categories, products, err)
 	}
 	list, err := seasons(t.Context(), target, "")
 	if err != nil || len(list) != 1 || len(list[0].Courses) != 1 {

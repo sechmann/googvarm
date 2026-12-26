@@ -77,10 +77,8 @@ var nav = []section{
 	{link{"Saueskinn", "/products/saueskinn"}, []link{{"Vask av saueskinn", "/side/vask-av-saueskinn"}, {"Prisliste saueskinn", "/side/prisliste-saueskinn"}}},
 	{link{"Skinnprodukter", "/skinnprodukter"}, []link{{"Skinnfeller", "/products/skinnfeller"}, {"Babyposer", "/products/babyposer"}, {"Vuggefell", "/products/vuggefell"}, {"Diverse", "/products/diverse"}}},
 	{link{"Ull til toving", "/products/ull-til-toving"}, []link{{"Prisliste ull til toving", "/side/prisliste-ull-til-toving"}}},
-	{link{"Alpakkagarn", "/alpakkagarn"}, []link{{"Alpakkagarn", "/products/alpakkagarn"}, {"Oppskrifter", "/side/alpakka-oppskrifter"}, {"Prisliste alpakkagarn", "/side/prisliste-alpakkagarn"}}},
-	{link{"Ullgarn", "/side/prisliste-ullgarn"}, nil},
+	{link{"Garn", "/side/prisliste-ullgarn"}, nil},
 	{link{"Ullsåler", "/products/ullsaler"}, nil},
-	{link{"Ullundertøy", "/ullundertoy"}, []link{{"Trøyer, longser, luer og votter", "/side/troyer-longser-luer-og-votter"}, {"Vask av ullundertøy", "/side/vask-av-ullundertoy"}}},
 	{link{"Kurs", "/side/kurs"}, nil}, {link{"Kontakt", "/kontakt"}, nil},
 }
 
