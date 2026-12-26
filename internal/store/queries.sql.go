@@ -73,6 +73,45 @@ func (q *Queries) AddSession(ctx context.Context, arg AddSessionParams) error {
 	return err
 }
 
+const addYarnCategory = `-- name: AddYarnCategory :exec
+INSERT INTO yarn_categories (position, name) VALUES (?, ?)
+`
+
+type AddYarnCategoryParams struct {
+	Position int64  `json:"position"`
+	Name     string `json:"name"`
+}
+
+func (q *Queries) AddYarnCategory(ctx context.Context, arg AddYarnCategoryParams) error {
+	_, err := q.db.ExecContext(ctx, addYarnCategory, arg.Position, arg.Name)
+	return err
+}
+
+const addYarnItem = `-- name: AddYarnItem :exec
+INSERT INTO yarn_items (category, position, name, detail, amount, price) VALUES (?, ?, ?, ?, ?, ?)
+`
+
+type AddYarnItemParams struct {
+	Category int64  `json:"category"`
+	Position int64  `json:"position"`
+	Name     string `json:"name"`
+	Detail   string `json:"detail"`
+	Amount   string `json:"amount"`
+	Price    string `json:"price"`
+}
+
+func (q *Queries) AddYarnItem(ctx context.Context, arg AddYarnItemParams) error {
+	_, err := q.db.ExecContext(ctx, addYarnItem,
+		arg.Category,
+		arg.Position,
+		arg.Name,
+		arg.Detail,
+		arg.Amount,
+		arg.Price,
+	)
+	return err
+}
+
 const bundledImages = `-- name: BundledImages :many
 SELECT DISTINCT image FROM products WHERE image <> '' AND image NOT LIKE 'uploads/%'
 `
@@ -242,6 +281,16 @@ DELETE FROM course_sessions WHERE course_id=?
 
 func (q *Queries) DeleteSessions(ctx context.Context, courseID int64) error {
 	_, err := q.db.ExecContext(ctx, deleteSessions, courseID)
+	return err
+}
+
+const deleteYarnCategories = `-- name: DeleteYarnCategories :exec
+DELETE FROM yarn_categories
+`
+
+// Also deletes their items.
+func (q *Queries) DeleteYarnCategories(ctx context.Context) error {
+	_, err := q.db.ExecContext(ctx, deleteYarnCategories)
 	return err
 }
 
@@ -441,6 +490,15 @@ func (q *Queries) SetProductPosition(ctx context.Context, arg SetProductPosition
 	return err
 }
 
+const setYarnNote = `-- name: SetYarnNote :exec
+UPDATE yarn_list SET note=?
+`
+
+func (q *Queries) SetYarnNote(ctx context.Context, note string) error {
+	_, err := q.db.ExecContext(ctx, setYarnNote, note)
+	return err
+}
+
 const updateCourse = `-- name: UpdateCourse :execrows
 UPDATE courses SET title=?, duration=?, arranger=?, venue=?, notes=? WHERE id=?
 `
@@ -498,4 +556,76 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (i
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const yarnCategories = `-- name: YarnCategories :many
+SELECT position, name FROM yarn_categories ORDER BY position
+`
+
+func (q *Queries) YarnCategories(ctx context.Context) ([]YarnCategory, error) {
+	rows, err := q.db.QueryContext(ctx, yarnCategories)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []YarnCategory{}
+	for rows.Next() {
+		var i YarnCategory
+		if err := rows.Scan(&i.Position, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const yarnItems = `-- name: YarnItems :many
+SELECT category, position, name, detail, amount, price FROM yarn_items WHERE category=? ORDER BY position
+`
+
+func (q *Queries) YarnItems(ctx context.Context, category int64) ([]YarnItem, error) {
+	rows, err := q.db.QueryContext(ctx, yarnItems, category)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []YarnItem{}
+	for rows.Next() {
+		var i YarnItem
+		if err := rows.Scan(
+			&i.Category,
+			&i.Position,
+			&i.Name,
+			&i.Detail,
+			&i.Amount,
+			&i.Price,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const yarnNote = `-- name: YarnNote :one
+SELECT note FROM yarn_list
+`
+
+func (q *Queries) YarnNote(ctx context.Context) (string, error) {
+	row := q.db.QueryRowContext(ctx, yarnNote)
+	var note string
+	err := row.Scan(&note)
+	return note, err
 }

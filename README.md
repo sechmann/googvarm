@@ -64,6 +64,8 @@ Admin sessions and login attempts are not transferred.
   `product_images` table and so included in database backups. `db/images/`
   holds the original images; startup copies any a product still refers to by
   plain filename into that table.
+  `yarn.go` handles the Garn page, where the admin edits the whole price list
+  in place and saves it in one go.
   `database.go` handles migration and initial data. `public/site.js` enhances
   native dialogs and adds or removes form rows.
 

@@ -42,6 +42,7 @@ func newApp(db *sql.DB, cfg config) (*application, error) {
 		"last":         func(i, length int) bool { return i == length-1 },
 		"thumb":        thumb,
 		"emptyContact": func() contact { return contact{Kind: "email"} },
+		"emptyYarn":    func() yarnCategory { return yarnCategory{Items: []store.YarnItem{{}}} },
 		"emptyProduct": func() store.Product { return store.Product{} },
 		"editor":       func(p page, c course) editorView { return editorView{c, p.CSRF, p.ShowPast} },
 		"productEditor": func(p page, v store.Product) productEditorView {
@@ -77,7 +78,7 @@ var nav = []section{
 	{link{"Saueskinn", "/products/saueskinn"}, []link{{"Vask av saueskinn", "/side/vask-av-saueskinn"}, {"Prisliste saueskinn", "/side/prisliste-saueskinn"}}},
 	{link{"Skinnprodukter", "/skinnprodukter"}, []link{{"Skinnfeller", "/products/skinnfeller"}, {"Babyposer", "/products/babyposer"}, {"Vuggefell", "/products/vuggefell"}, {"Diverse", "/products/diverse"}}},
 	{link{"Ull til toving", "/products/ull-til-toving"}, []link{{"Prisliste ull til toving", "/side/prisliste-ull-til-toving"}}},
-	{link{"Garn", "/side/prisliste-ullgarn"}, nil},
+	{link{"Garn", "/side/garn"}, nil},
 	{link{"Ullsåler", "/products/ullsaler"}, nil},
 	{link{"Kurs", "/side/kurs"}, nil}, {link{"Kontakt", "/kontakt"}, nil},
 }
@@ -115,6 +116,8 @@ type page struct {
 	Products                                              []store.Product
 	Seasons                                               []season
 	New                                                   course
+	Yarn                                                  yarnList
+	Saved                                                 bool
 }
 
 func (a *application) render(w http.ResponseWriter, r *http.Request, status int, p page) {
@@ -150,6 +153,7 @@ func (a *application) routes() http.Handler {
 		a.render(w, r, 200, page{Title: "Kontakt", View: "contact"})
 	})
 	pages.HandleFunc("GET /side/kurs", a.courses)
+	pages.HandleFunc("GET /side/garn", a.yarn)
 	pages.HandleFunc("GET /side/{slug}", func(w http.ResponseWriter, r *http.Request) {
 		title, _ := navigation(r.URL.Path)
 		if title == "" {
@@ -166,12 +170,14 @@ func (a *application) routes() http.Handler {
 	}
 	pages.Handle("GET /saueskinn", http.RedirectHandler("/products/saueskinn", 301))
 	pages.Handle("GET /toving", http.RedirectHandler("/products/ull-til-toving", 301))
+	pages.Handle("GET /side/prisliste-ullgarn", http.RedirectHandler("/side/garn", 301))
 	pages.HandleFunc("GET /login", a.loginForm)
 	pages.HandleFunc("POST /login", a.post(a.login, false))
 	pages.HandleFunc("POST /logout", a.post(a.logout, true))
 	pages.HandleFunc("POST /admin/kurs", a.post(a.saveCourse, true))
 	pages.HandleFunc("POST /admin/kurs/{id}", a.post(a.saveCourse, true))
 	pages.HandleFunc("POST /admin/kurs/{id}/delete", a.post(a.deleteCourse, true))
+	pages.HandleFunc("POST /admin/garn", a.post(a.saveYarn, true))
 	pages.HandleFunc("POST /admin/produkter/{slug}", a.post(a.saveProduct, true))
 	pages.HandleFunc("POST /admin/produkter/{slug}/{id}", a.post(a.saveProduct, true))
 	pages.HandleFunc("POST /admin/produkter/{slug}/{id}/move", a.post(a.moveProduct, true))

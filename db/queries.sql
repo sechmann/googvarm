@@ -74,6 +74,28 @@ INSERT INTO course_sessions (course_id, position, date, start_time, end_time, no
 -- name: AddContact :exec
 INSERT INTO course_contacts (course_id, position, kind, value, label) VALUES (?, ?, ?, ?, ?);
 
+-- name: YarnNote :one
+SELECT note FROM yarn_list;
+
+-- name: SetYarnNote :exec
+UPDATE yarn_list SET note=?;
+
+-- name: YarnCategories :many
+SELECT * FROM yarn_categories ORDER BY position;
+
+-- name: YarnItems :many
+SELECT * FROM yarn_items WHERE category=? ORDER BY position;
+
+-- name: DeleteYarnCategories :exec
+-- Also deletes their items.
+DELETE FROM yarn_categories;
+
+-- name: AddYarnCategory :exec
+INSERT INTO yarn_categories (position, name) VALUES (?, ?);
+
+-- name: AddYarnItem :exec
+INSERT INTO yarn_items (category, position, name, detail, amount, price) VALUES (?, ?, ?, ?, ?, ?);
+
 -- name: PruneAttempts :exec
 DELETE FROM login_attempts WHERE at <= unixepoch() - 900;
 

@@ -1,0 +1,44 @@
+{{define "yarn"}}
+<h1>Garn</h1>
+{{if .Admin}}
+<form method="post" action="/admin/garn" class="yarn-form" autocomplete="off">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <input type="text" name="note" class="yarn-note" value="{{.Yarn.Note}}" maxlength="300" aria-label="Tekst over tabellene" placeholder="Tekst over tabellene, f.eks. prisdato">
+  <div class="yarn-categories">{{range .Yarn.Categories}}{{template "yarnEditCategory" .}}{{else}}{{template "yarnEditCategory" emptyYarn}}{{end}}</div>
+  <button type="button" class="btn-add-row" data-yarn="add-category">+ Ny kategori</button>
+  <div class="yarn-save">
+    <span class="yarn-status" role="status">{{if .Message}}{{.Message}} Endringene er ikke lagret.{{else if .Saved}}✓ Lagret{{end}}</span>
+    <button type="submit" class="btn-primary">Lagre</button>
+  </div>
+</form>
+<template id="new-yarn-category">{{template "yarnEditCategory" emptyYarn}}</template>
+{{else}}
+{{with .Yarn.Note}}<p class="yarn-note">{{.}}</p>{{end}}
+{{range .Yarn.Categories}}<section class="yarn-category">
+  {{with .Name}}<h2>{{.}}</h2>{{end}}
+  {{with .Items}}<table class="yarn-table"><tbody>
+    {{range .}}<tr><td>{{.Name}}</td><td>{{.Detail}}</td><td>{{.Amount}}</td><td>{{.Price}}</td></tr>
+    {{end}}</tbody></table>{{end}}
+</section>
+{{end}}
+{{end}}
+{{end}}
+
+{{define "yarnEditCategory"}}<section class="yarn-category">
+  <div class="yarn-category-bar">
+    <input type="hidden" name="heading" value="1"><input type="hidden" name="detail"><input type="hidden" name="amount"><input type="hidden" name="price">
+    <input type="text" name="name" value="{{.Name}}" maxlength="300" aria-label="Kategori" placeholder="Navn på kategori">
+    <button type="button" class="btn-edit" data-yarn="up" title="Flytt kategorien opp" aria-label="Flytt kategorien opp">↑</button>
+    <button type="button" class="btn-edit" data-yarn="down" title="Flytt kategorien ned" aria-label="Flytt kategorien ned">↓</button>
+    <button type="button" class="btn-edit" data-yarn="remove-category" title="Slett kategorien" aria-label="Slett kategorien">✕</button>
+  </div>
+  <table class="yarn-table yarn-table--edit"><tbody>{{range .Items}}{{template "yarnEditRow" .}}{{else}}{{range emptyYarn.Items}}{{template "yarnEditRow" .}}{{end}}{{end}}</tbody></table>
+</section>{{end}}
+
+{{define "yarnEditRow"}}<tr>
+  <td><input type="hidden" name="heading" value="0"><textarea name="name" rows="1" maxlength="300" aria-label="Garn">{{.Name}}</textarea></td>
+  <td><textarea name="detail" rows="1" maxlength="300" aria-label="Beskrivelse">{{.Detail}}</textarea></td>
+  <td><textarea name="amount" rows="1" maxlength="300" aria-label="Mengde">{{.Amount}}</textarea></td>
+  <td><textarea name="price" rows="1" maxlength="300" aria-label="Pris">{{.Price}}</textarea></td>
+  <td class="yarn-row-buttons"><button type="button" data-yarn="insert" tabindex="-1" title="Ny rad under" aria-label="Ny rad under">+</button><button type="button" data-yarn="remove" tabindex="-1" title="Slett rad" aria-label="Slett rad">✕</button></td>
+</tr>{{end}}

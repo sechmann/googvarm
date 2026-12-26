@@ -1,0 +1,123 @@
+package main
+
+import (
+	"net/url"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// yarnForm submits the list as browsers do.
+func yarnForm(token string, y yarnList) url.Values {
+	f := url.Values{"_csrf": {token}, "note": {y.Note}}
+	add := func(heading, name, detail, amount, price string) {
+		for key, value := range map[string]string{"heading": heading, "name": name, "detail": detail, "amount": amount, "price": price} {
+			f.Add(key, strings.ReplaceAll(value, "\n", "\r\n"))
+		}
+	}
+	for _, c := range y.Categories {
+		add("1", c.Name, "", "", "")
+		for _, item := range c.Items {
+			add("0", item.Name, item.Detail, item.Amount, item.Price)
+		}
+	}
+	return f
+}
+
+func (b *browser) yarnRows() (names []string, rows [][]string) {
+	b.t.Helper()
+	y, err := loadYarn(b.t.Context(), b.app.db)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	for _, c := range y.Categories {
+		names = append(names, c.Name)
+		for _, i := range c.Items {
+			rows = append(rows, []string{c.Name, i.Name, i.Detail, i.Amount, i.Price})
+		}
+	}
+	return names, rows
+}
+
+func TestYarn(t *testing.T) {
+	b := fresh(t)
+	const public, admin = "/side/garn", "/admin/garn"
+	if to := b.request("GET", "/side/prisliste-ullgarn", nil, 301).Header().Get("Location"); to != public {
+		t.Fatal(to)
+	}
+	body := b.get(public)
+	contains(t, body, "Pris pr. 15.05.2024", "<h2>Askeladden</h2>", "<td>Lovikka 0,6</td><td>natur, grå 60 m</td><td>100 g</td><td>183,-</td>", "350m, 175m, 117m")
+	if strings.Contains(body, "<textarea") || strings.Contains(body, "Lagre") || strings.Contains(body, "<th") || strings.Count(body, "<table") != 9 {
+		t.Fatal("unexpected public page")
+	}
+	names, rows := b.yarnRows()
+	if want := []string{"Go’ og varm", "Askeladden", "Leine merino", "Sjøllingstad", "Hoelfeldt Lund", "Kraftull", "Hifa", "Rauma", "Bockens"}; !slices.Equal(names, want) {
+		t.Fatal(names)
+	}
+	if len(rows) != 69 || !slices.Equal(rows[0], []string{"Go’ og varm", "Go’ og varm garnet", "Norsk pelssau ullgarn 2tr", "100 g", "195,-"}) ||
+		!slices.Equal(rows[1][:2], []string{"Askeladden", "Merino lammeull – tynn 2-tr."}) || rows[68][0] != "Bockens" {
+		t.Fatal(len(rows), rows)
+	}
+
+	b.request("POST", admin, url.Values{}, 403)
+	token := b.login()
+	y, _ := loadYarn(t.Context(), b.app.db)
+	// Saving without edits changes nothing.
+	b.request("POST", admin, yarnForm(token, y), 303)
+	contains(t, b.get(public), "✓ Lagret", `<textarea name="name"`)
+	if strings.Contains(b.get(public), "✓ Lagret") {
+		t.Fatal("saved message shown twice")
+	}
+	if _, after := b.yarnRows(); !reflect.DeepEqual(rows, after) {
+		t.Fatal("changed by saving")
+	}
+
+	// Moving a category takes its items along.
+	last := len(y.Categories) - 1
+	y.Categories[0], y.Categories[last] = y.Categories[last], y.Categories[0]
+	b.request("POST", admin, yarnForm(token, y), 303)
+	names, moved := b.yarnRows()
+	if names[0] != "Bockens" || names[last] != "Go’ og varm" || len(moved) != 69 || moved[0][1] != "Lingarn 16/2" || moved[68][1] != "Go’ og varm garnet" {
+		t.Fatal(names)
+	}
+
+	// Empty rows and categories are dropped, but a named category is kept.
+	form := url.Values{"_csrf": {token}, "note": {"Ny pris"}, "heading": {"1", "0", "0", "1", "0", "1"}, "name": {"Merke", "", "Garn <b>", "", " ", "Tom"},
+		"detail": {"", " ", "rød", "", "", ""}, "amount": {"", "", "50 g", "", "", ""}, "price": {"", "", "99,-", "", "", ""}}
+	form.Set("note", strings.Repeat("x", 301))
+	contains(t, b.request("POST", admin, form, 400).Body.String(), "ikke lagret", "rød")
+	form.Set("note", "Ny pris")
+	form["price"][2] = strings.Repeat("å", 301)
+	contains(t, b.request("POST", admin, form, 400).Body.String(), "Rad 1 under «Merke» har for lang tekst", "rød")
+	form["price"][2] = "99,-"
+	b.request("POST", admin, form, 303)
+	b.cookie = nil
+	contains(t, b.request("GET", public, nil, 200).Body.String(), "Ny pris", "<h2>Merke</h2>", "<td>Garn &lt;b&gt;</td><td>rød</td><td>50 g</td><td>99,-</td>", "<h2>Tom</h2>")
+	names, rows = b.yarnRows()
+	if !slices.Equal(names, []string{"Merke", "Tom"}) || len(rows) != 1 {
+		t.Fatal(names, rows)
+	}
+
+	token = b.login()
+	form.Set("_csrf", token)
+	short, headless := url.Values{}, url.Values{}
+	for key, values := range form {
+		short[key], headless[key] = values, slices.Clone(values)
+	}
+	short["price"] = form["price"][:2]
+	headless["heading"][0] = "0"
+	for _, partial := range []url.Values{short, headless, {"_csrf": {token}, "note": {"x"}}} {
+		if strings.Contains(b.request("POST", admin, partial, 400).Body.String(), "<textarea") {
+			t.Fatal("editor shown for a partial list")
+		}
+	}
+	y = yarnList{Categories: slices.Repeat([]yarnCategory{{Name: "x"}}, maxYarnRows+1)}
+	b.request("POST", admin, yarnForm(token, y), 400)
+
+	// An emptied list can still be edited.
+	b.request("POST", admin, yarnForm(token, yarnList{Categories: []yarnCategory{{}}}), 303)
+	if n := strings.Count(b.get(public), `<textarea name="name"`); n != 2 { // One row and the template.
+		t.Fatal(n)
+	}
+}

@@ -71,3 +71,22 @@ type WebSession struct {
 	Data   []byte  `json:"data"`
 	Expiry float64 `json:"expiry"`
 }
+
+type YarnCategory struct {
+	Position int64  `json:"position"`
+	Name     string `json:"name"`
+}
+
+type YarnItem struct {
+	Category int64  `json:"category"`
+	Position int64  `json:"position"`
+	Name     string `json:"name"`
+	Detail   string `json:"detail"`
+	Amount   string `json:"amount"`
+	Price    string `json:"price"`
+}
+
+type YarnList struct {
+	ID   int64  `json:"id"`
+	Note string `json:"note"`
+}
