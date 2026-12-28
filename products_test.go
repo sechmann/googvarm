@@ -98,7 +98,7 @@ func TestProductForms(t *testing.T) {
 	if !ok {
 		t.Fatal(location)
 	}
-	contains(t, b.get(public), "Ny fell", "Linje 1\nLinje 2")
+	contains(t, b.get(public), `<h2>Ny fell</h2><p class="product-description">`+"Linje 1\nLinje 2</p>")
 	image1 := b.uploadedImage(public)
 	for file, width := range map[string]int{image1: fullSize, thumb(image1): thumbSize} {
 		w := b.request("GET", file, nil, 200)
@@ -116,7 +116,7 @@ func TestProductForms(t *testing.T) {
 	form.Set("name", "Endret fell")
 	form.Set("price", "100,-")
 	b.upload(admin+"/"+id, form, nil, 303)
-	contains(t, b.get(public), "Endret fell", "100,-", image1)
+	contains(t, b.get(public), `<h2>Endret fell</h2><p class="price">100,-</p>`, image1)
 
 	b.upload(admin+"/"+id, form, pngFile(t, 10, 10), 303)
 	image2 := b.uploadedImage(public)

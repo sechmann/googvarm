@@ -75,7 +75,7 @@
   {{if .Image}}<div class="product-image-wrap"><button class="lightbox-trigger" type="button" aria-label="Vis stort bilde: {{.Name}}" data-image="/products/{{.Image}}" commandfor="lightbox" command="show-modal">
     <img class="product-image lightbox-thumb" width="400" height="300" loading="lazy" src="/products/{{thumb .Image}}" alt="{{.Name}}">
   </button></div>{{end}}
-  <h2>{{.Name}}</h2><p class="price">{{or .Price "Ring for pris"}}</p>{{if .Description}}<p class="product-description">{{.Description}}</p>{{end}}
+  <h2>{{.Name}}</h2>{{with .Price}}<p class="price">{{.}}</p>{{end}}{{if .Description}}<p class="product-description">{{.Description}}</p>{{end}}
   {{if $.Admin}}<div class="product-actions">{{template "productEditor" (productEditor $ .)}}
     <form method="post" action="/admin/produkter/{{$.Slug}}/{{.ID}}/move">
       <input type="hidden" name="_csrf" value="{{$.CSRF}}">

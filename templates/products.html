@@ -9,7 +9,7 @@
     <form method="post" enctype="multipart/form-data" class="course-form" action="/admin/produkter/{{.Slug}}{{if .ID}}/{{.ID}}{{end}}">
       <input type="hidden" name="_csrf" value="{{.CSRF}}">
       <label class="form-field"><span class="form-label">Navn *</span><input type="text" name="name" value="{{.Name}}" maxlength="200" required></label>
-      <label class="form-field"><span class="form-label">Pris</span><input type="text" name="price" value="{{.Price}}" maxlength="200" placeholder="Ring for pris"></label>
+      <label class="form-field"><span class="form-label">Pris</span><input type="text" name="price" value="{{.Price}}" maxlength="200"></label>
       <label class="form-field"><span class="form-label">Beskrivelse</span><textarea name="description" rows="6" maxlength="5000">{{.Description}}</textarea></label>
       <label class="form-field"><span class="form-label">{{if .Image}}Bytt bilde{{else}}Bilde{{end}} (JPEG, PNG eller WebP, maks 20 MB)</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
       {{if .Image}}<label><input type="checkbox" name="remove_image" value="1"> Fjern bildet</label>{{end}}
