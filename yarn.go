@@ -28,6 +28,37 @@ type yarnCategory struct {
 	Items []store.YarnItem
 }
 
+func (y yarnList) PrintColumns() [2][]yarnCategory {
+	const headingRows = 2
+	var columns [2][]yarnCategory
+	height := headingRows * len(y.Categories)
+	for _, category := range y.Categories {
+		height += len(category.Items)
+	}
+
+	remaining := max(headingRows+1, (height+1)/2)
+	for _, category := range y.Categories {
+		switch {
+		case len(category.Items)+headingRows <= remaining:
+			columns[0] = append(columns[0], category)
+			remaining -= len(category.Items) + headingRows
+		case remaining <= headingRows:
+			columns[1] = append(columns[1], category)
+			remaining = 0
+		default:
+			split := remaining - headingRows
+			columns[0] = append(columns[0], yarnCategory{category.Name, category.Items[:split]})
+			if category.Name != "" {
+				category.Name += " (forts.)"
+			}
+			category.Items = category.Items[split:]
+			columns[1] = append(columns[1], category)
+			remaining = 0
+		}
+	}
+	return columns
+}
+
 func loadYarn(ctx context.Context, db *sql.DB) (yarnList, error) {
 	var y yarnList
 	tx, err := db.BeginTx(ctx, nil)

@@ -49,9 +49,10 @@ func TestYarn(t *testing.T) {
 	body := b.get(public)
 	contains(t, body, "Pris pr. 15.05.2024", "<h2>Askeladden</h2>", "350m, 175m, 117m",
 		`<td role="cell" class="yarn-name">Lovikka 0,6</td><td role="cell" class="yarn-detail">natur, grå 60 m</td><td role="cell" class="yarn-amount">100 g</td><td role="cell" class="yarn-price">183,-</td>`)
-	if strings.Contains(body, "<textarea") || strings.Contains(body, "Lagre") || strings.Contains(body, "<th") || strings.Count(body, "<table") != 9 {
+	if strings.Contains(body, "<textarea") || strings.Contains(body, "Lagre") || strings.Count(body, "yarn-table--read") != 9 {
 		t.Fatal("unexpected public page")
 	}
+	contains(t, body, `<thead><tr><th colspan="4">Hifa (forts.)</th></tr></thead>`)
 	names, rows := b.yarnRows()
 	if want := []string{"Go’ og varm", "Askeladden", "Leine merino", "Sjøllingstad", "Hoelfeldt Lund", "Kraftull", "Hifa", "Rauma", "Bockens"}; !slices.Equal(names, want) {
 		t.Fatal(names)

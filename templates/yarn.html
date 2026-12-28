@@ -1,5 +1,5 @@
 {{define "yarn"}}
-<h1>Garn</h1>
+<h1 class="yarn-screen-title">Garn</h1>
 {{if .Admin}}
 <form method="post" action="/admin/garn" class="yarn-form" autocomplete="off">
   <input type="hidden" name="_csrf" value="{{.CSRF}}">
@@ -13,16 +13,36 @@
 </form>
 <template id="new-yarn-category">{{template "yarnEditCategory" emptyYarn}}</template>
 {{else}}
+<div class="yarn-list">
 {{with .Yarn.Note}}<p class="yarn-note">{{.}}</p>{{end}}
 {{range .Yarn.Categories}}<section class="yarn-category">
   {{with .Name}}<h2>{{.}}</h2>{{end}}
-  {{with .Items}}<table class="yarn-table yarn-table--read" role="table"><tbody role="rowgroup">
-    {{range .}}<tr role="row"><td role="cell" class="yarn-name">{{.Name}}</td><td role="cell" class="yarn-detail">{{.Detail}}</td><td role="cell" class="yarn-amount">{{.Amount}}</td><td role="cell" class="yarn-price">{{.Price}}</td></tr>
-    {{end}}</tbody></table>{{end}}
+  {{with .Items}}<table class="yarn-table yarn-table--read" role="table">{{template "yarnColumns" false}}<tbody role="rowgroup">
+    {{range .}}{{template "yarnReadRow" .}}{{end}}</tbody></table>{{end}}
 </section>
 {{end}}
+</div>
 {{end}}
+<div class="yarn-print-only">
+  <div class="yarn-print-columns">
+    {{range $index, $categories := .Yarn.PrintColumns}}<div>
+      {{if eq $index 0}}
+        <h1>Garn – Go' og varm</h1>
+        {{with $.Yarn.Note}}<p class="yarn-note">{{.}}</p>{{end}}
+      {{end}}
+      {{range $categories}}{{if .Items}}<table class="yarn-table yarn-print-table">
+        <colgroup><col><col><col><col></colgroup>
+        {{with .Name}}<thead><tr><th colspan="4">{{.}}</th></tr></thead>{{end}}
+        <tbody>{{range .Items}}{{template "yarnReadRow" .}}{{end}}</tbody>
+      </table>{{else}}<h2 class="yarn-print-heading">{{.Name}}</h2>{{end}}{{end}}
+    </div>{{end}}
+  </div>
+</div>
 {{end}}
+
+{{define "yarnReadRow"}}<tr role="row"><td role="cell" class="yarn-name">{{.Name}}</td><td role="cell" class="yarn-detail">{{.Detail}}</td><td role="cell" class="yarn-amount">{{.Amount}}</td><td role="cell" class="yarn-price">{{.Price}}</td></tr>{{end}}
+
+{{define "yarnColumns"}}<colgroup class="yarn-screen-columns"><col><col><col><col>{{if .}}<col class="yarn-actions-column">{{end}}</colgroup>{{end}}
 
 {{define "yarnEditCategory"}}<section class="yarn-category">
   <div class="yarn-category-bar">
@@ -32,13 +52,13 @@
     <button type="button" class="btn-edit" data-yarn="down" title="Flytt kategorien ned" aria-label="Flytt kategorien ned">↓</button>
     <button type="button" class="btn-edit" data-yarn="remove-category" title="Slett kategorien" aria-label="Slett kategorien">✕</button>
   </div>
-  <table class="yarn-table yarn-table--edit"><tbody>{{range .Items}}{{template "yarnEditRow" .}}{{else}}{{range emptyYarn.Items}}{{template "yarnEditRow" .}}{{end}}{{end}}</tbody></table>
+  <table class="yarn-table yarn-table--edit" role="table">{{template "yarnColumns" true}}<tbody role="rowgroup">{{range .Items}}{{template "yarnEditRow" .}}{{else}}{{range emptyYarn.Items}}{{template "yarnEditRow" .}}{{end}}{{end}}</tbody></table>
 </section>{{end}}
 
-{{define "yarnEditRow"}}<tr>
-  <td><input type="hidden" name="heading" value="0"><textarea name="name" rows="1" maxlength="300" aria-label="Garn">{{.Name}}</textarea></td>
-  <td><textarea name="detail" rows="1" maxlength="300" aria-label="Beskrivelse">{{.Detail}}</textarea></td>
-  <td><textarea name="amount" rows="1" maxlength="300" aria-label="Mengde">{{.Amount}}</textarea></td>
-  <td><textarea name="price" rows="1" maxlength="300" aria-label="Pris">{{.Price}}</textarea></td>
-  <td class="yarn-row-buttons"><button type="button" data-yarn="insert" tabindex="-1" title="Ny rad under" aria-label="Ny rad under">+</button><button type="button" data-yarn="remove" tabindex="-1" title="Slett rad" aria-label="Slett rad">✕</button></td>
+{{define "yarnEditRow"}}<tr role="row">
+  <td role="cell"><input type="hidden" name="heading" value="0"><textarea name="name" rows="1" maxlength="300" aria-label="Garn">{{.Name}}</textarea></td>
+  <td role="cell"><textarea name="detail" rows="1" maxlength="300" aria-label="Beskrivelse">{{.Detail}}</textarea></td>
+  <td role="cell"><textarea name="amount" rows="1" maxlength="300" aria-label="Mengde">{{.Amount}}</textarea></td>
+  <td role="cell"><textarea name="price" rows="1" maxlength="300" aria-label="Pris">{{.Price}}</textarea></td>
+  <td role="cell" class="yarn-row-buttons"><button type="button" data-yarn="insert" tabindex="-1" title="Ny rad under" aria-label="Ny rad under">+</button><button type="button" data-yarn="remove" tabindex="-1" title="Slett rad" aria-label="Slett rad">✕</button></td>
 </tr>{{end}}
