@@ -130,7 +130,7 @@ func TestSheepskinPriceList(t *testing.T) {
 	const public, admin = "/side/prisliste-saueskinn", "/admin/prisliste-saueskinn"
 	const equipment, equipmentAdmin = "/side/prisliste-skinnfellutstyr", "/admin/prisliste-skinnfellutstyr"
 	body := b.get(public)
-	contains(t, body, `href="/yarn-print.css" media="print"`, `class="yarn-print-columns"`,
+	contains(t, body, `href="/yarn-print.css" media="print"`, `class="yarn-print-columns yarn-print-columns--single"`,
 		"Prisliste saueskinn – Go' og varm", "Høst 26 · Klipping av saueskinn + 150,-",
 		"<h2>Pelssau</h2>", "1850,-", "Norske babyskinn", "Spalt til såler")
 	if strings.Contains(body, "<textarea") || strings.Contains(body, "Buntmakerkniv m/ blad") || strings.Count(body, "yarn-table--read") != 7 {

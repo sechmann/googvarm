@@ -29,7 +29,7 @@ type priceCategory struct {
 }
 
 func (y priceList) PrintColumns() [][]priceCategory {
-	const singleColumnRows = 32
+	const singleColumnRows = 48 // Item rows plus space for category headings.
 	const headingRows = 2
 	height := headingRows * len(y.Categories)
 	for _, category := range y.Categories {
