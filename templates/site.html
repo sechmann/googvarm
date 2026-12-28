@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{.Title}} - Go' og varm</title>
   <link rel="stylesheet" href="/styles.css">
-  {{if eq .View "yarn"}}<link rel="stylesheet" href="/yarn-print.css" media="print">{{end}}
+  {{if eq .View "price-list"}}<link rel="stylesheet" href="/yarn-print.css" media="print">{{end}}
   <link rel="preload" href="/logo.svg" as="image">
   <script defer src="/site.js"></script>
 </head>
@@ -21,7 +21,7 @@
     {{else if eq .View "contact"}}{{template "contact" .}}
     {{else if eq .View "products"}}{{template "products" .}}
     {{else if eq .View "courses"}}{{template "courses" .}}
-    {{else if eq .View "yarn"}}{{template "yarn" .}}
+    {{else if eq .View "price-list"}}{{template "price-list" .}}
     {{else if eq .View "login"}}{{template "login" .}}
     {{else if eq .View "static"}}<h1>{{.Title}}</h1><p>Innhold kommer snart.</p>
     {{else}}<div class="error-page"><h1>{{.Title}}</h1><p>{{.Message}}</p>

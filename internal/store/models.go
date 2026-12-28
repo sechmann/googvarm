@@ -50,6 +50,27 @@ type LoginAttempt struct {
 	At int64  `json:"at"`
 }
 
+type PriceCategory struct {
+	ListSlug string `json:"list_slug"`
+	Position int64  `json:"position"`
+	Name     string `json:"name"`
+}
+
+type PriceItem struct {
+	ListSlug string `json:"list_slug"`
+	Category int64  `json:"category"`
+	Position int64  `json:"position"`
+	Name     string `json:"name"`
+	Detail   string `json:"detail"`
+	Amount   string `json:"amount"`
+	Price    string `json:"price"`
+}
+
+type PriceList struct {
+	Slug string `json:"slug"`
+	Note string `json:"note"`
+}
+
 type Product struct {
 	ID          int64  `json:"id"`
 	CategoryID  int64  `json:"category_id"`
@@ -70,23 +91,4 @@ type WebSession struct {
 	Token  string  `json:"token"`
 	Data   []byte  `json:"data"`
 	Expiry float64 `json:"expiry"`
-}
-
-type YarnCategory struct {
-	Position int64  `json:"position"`
-	Name     string `json:"name"`
-}
-
-type YarnItem struct {
-	Category int64  `json:"category"`
-	Position int64  `json:"position"`
-	Name     string `json:"name"`
-	Detail   string `json:"detail"`
-	Amount   string `json:"amount"`
-	Price    string `json:"price"`
-}
-
-type YarnList struct {
-	ID   int64  `json:"id"`
-	Note string `json:"note"`
 }

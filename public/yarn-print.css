@@ -11,13 +11,21 @@ body {
 
 body > header,
 body > footer,
+.sidebar,
 .yarn-screen-title,
 .yarn-form,
 .yarn-list {
   display: none;
 }
 
-main {
+.page-with-sidebar {
+  display: block;
+  max-width: none;
+  padding: 0;
+}
+
+main,
+.page-with-sidebar main {
   max-width: none;
   padding: 0;
 }
@@ -55,6 +63,9 @@ p.yarn-note {
 .yarn-print-table col:nth-child(2) { width: 32%; }
 .yarn-print-table col:nth-child(3) { width: 15%; }
 .yarn-print-table col:nth-child(4) { width: 18%; }
+
+.page-with-sidebar .yarn-print-table col:nth-child(3) { width: 8%; }
+.page-with-sidebar .yarn-print-table col:nth-child(4) { width: 25%; }
 
 .yarn-print-table tr {
   break-inside: avoid;

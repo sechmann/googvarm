@@ -42,7 +42,7 @@ func newApp(db *sql.DB, cfg config) (*application, error) {
 		"last":         func(i, length int) bool { return i == length-1 },
 		"thumb":        thumb,
 		"emptyContact": func() contact { return contact{Kind: "email"} },
-		"emptyYarn":    func() yarnCategory { return yarnCategory{Items: []store.YarnItem{{}}} },
+		"emptyYarn":    func() priceCategory { return priceCategory{Items: []store.PriceItem{{}}} },
 		"emptyProduct": func() store.Product { return store.Product{} },
 		"editor":       func(p page, c course) editorView { return editorView{c, p.CSRF, p.ShowPast} },
 		"productEditor": func(p page, v store.Product) productEditorView {
@@ -117,15 +117,19 @@ type page struct {
 	Products                                              []store.Product
 	Seasons                                               []season
 	New                                                   course
-	Yarn                                                  yarnList
+	PriceList                                             priceList
 	Saved                                                 bool
 }
 
 func (a *application) render(w http.ResponseWriter, r *http.Request, status int, p page) {
 	p.Nav = nav
-	_, p.Sidebar = navigation(r.URL.Path)
 	p.CurrentPath = r.URL.Path
 	p.Path = localPath(r.URL.RequestURI())
+	if p.View == "price-list" && r.Method == http.MethodPost {
+		p.CurrentPath = "/side/" + p.Slug
+		p.Path = p.CurrentPath
+	}
+	_, p.Sidebar = navigation(p.CurrentPath)
 	p.Admin = a.sessions.GetBool(r.Context(), "admin")
 	p.CSRF = a.sessions.GetString(r.Context(), "csrf")
 	var b bytes.Buffer
@@ -157,7 +161,8 @@ func (a *application) routes() http.Handler {
 		a.render(w, r, http.StatusOK, page{Title: "Kontakt", View: "contact"})
 	})
 	pages.HandleFunc("GET /side/kurs", a.courses)
-	pages.HandleFunc("GET /side/garn", a.yarn)
+	a.registerPriceList(pages, "garn", "Garn")
+	a.registerPriceList(pages, "prisliste-saueskinn", "Prisliste saueskinn")
 	pages.HandleFunc("GET /side/{slug}", func(w http.ResponseWriter, r *http.Request) {
 		title, _ := navigation(r.URL.Path)
 		if title == "" {
@@ -181,7 +186,6 @@ func (a *application) routes() http.Handler {
 	pages.HandleFunc("POST /admin/kurs", a.post(a.saveCourse, true))
 	pages.HandleFunc("POST /admin/kurs/{id}", a.post(a.saveCourse, true))
 	pages.HandleFunc("POST /admin/kurs/{id}/delete", a.post(a.deleteCourse, true))
-	pages.HandleFunc("POST /admin/garn", a.post(a.saveYarn, true))
 	pages.HandleFunc("POST /admin/produkter/{slug}", a.post(a.saveProduct, true))
 	pages.HandleFunc("POST /admin/produkter/{slug}/{id}", a.post(a.saveProduct, true))
 	pages.HandleFunc("POST /admin/produkter/{slug}/{id}/move", a.post(a.moveProduct, true))

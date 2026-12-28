@@ -9,7 +9,7 @@ import (
 )
 
 // yarnForm submits the list as browsers do.
-func yarnForm(token string, y yarnList) url.Values {
+func yarnForm(token string, y priceList) url.Values {
 	f := url.Values{"_csrf": {token}, "note": {y.Note}}
 	add := func(heading, name, detail, amount, price string) {
 		for key, value := range map[string]string{"heading": heading, "name": name, "detail": detail, "amount": amount, "price": price} {
@@ -27,7 +27,7 @@ func yarnForm(token string, y yarnList) url.Values {
 
 func (b *browser) yarnRows() (names []string, rows [][]string) {
 	b.t.Helper()
-	y, err := loadYarn(b.t.Context(), b.app.db)
+	y, err := loadPriceList(b.t.Context(), b.app.db, "garn")
 	if err != nil {
 		b.t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestYarn(t *testing.T) {
 
 	b.request("POST", admin, url.Values{}, 403)
 	token := b.login()
-	y, _ := loadYarn(t.Context(), b.app.db)
+	y, _ := loadPriceList(t.Context(), b.app.db, "garn")
 	// Saving without edits changes nothing.
 	b.request("POST", admin, yarnForm(token, y), 303)
 	contains(t, b.get(public), "✓ Lagret", `<textarea name="name"`)
@@ -115,12 +115,47 @@ func TestYarn(t *testing.T) {
 			t.Fatal("editor shown for a partial list")
 		}
 	}
-	y = yarnList{Categories: slices.Repeat([]yarnCategory{{Name: "x"}}, maxYarnRows+1)}
+	y = priceList{Categories: slices.Repeat([]priceCategory{{Name: "x"}}, maxPriceRows+1)}
 	b.request("POST", admin, yarnForm(token, y), 400)
 
 	// An emptied list can still be edited.
-	b.request("POST", admin, yarnForm(token, yarnList{Categories: []yarnCategory{{}}}), 303)
+	b.request("POST", admin, yarnForm(token, priceList{Categories: []priceCategory{{}}}), 303)
 	if n := strings.Count(b.get(public), `<textarea name="name"`); n != 2 { // One row and the template.
 		t.Fatal(n)
 	}
+}
+
+func TestSheepskinPriceList(t *testing.T) {
+	b := fresh(t)
+	const public, admin = "/side/prisliste-saueskinn", "/admin/prisliste-saueskinn"
+	body := b.get(public)
+	contains(t, body, `href="/yarn-print.css" media="print"`, `class="yarn-print-columns"`,
+		"Prisliste saueskinn – Go' og varm", "Høst 26 · Klipping av saueskinn + 150,-",
+		"<h2>Pelssau</h2>", "1850,-", "Norske babyskinn", "Spalt til såler", "Skinnfellutstyr", "Buntmakerkniv m/ blad")
+	if strings.Contains(body, "<textarea") || strings.Count(body, "yarn-table--read") != 8 {
+		t.Fatal("unexpected public price list")
+	}
+
+	b.request("POST", admin, url.Values{}, 403)
+	token := b.login()
+	contains(t, b.get(public), `action="/admin/prisliste-saueskinn"`, `data-yarn="add-category"`)
+	list, err := loadPriceList(t.Context(), b.app.db, "prisliste-saueskinn")
+	if err != nil {
+		t.Fatal(err)
+	}
+	list.Categories[0].Items[0].Price = "1900,-"
+	form := yarnForm(token, list)
+	form.Set("note", strings.Repeat("x", 301))
+	contains(t, b.request("POST", admin, form, 400).Body.String(), "ikke lagret", "1900,-", `action="/admin/prisliste-saueskinn"`)
+	form.Set("note", list.Note)
+	if to := b.request("POST", admin, form, 303).Header().Get("Location"); to != public {
+		t.Fatal(to)
+	}
+	if strings.Contains(b.get("/side/garn"), "✓ Lagret") {
+		t.Fatal("sheepskin save message shown on Garn")
+	}
+	contains(t, b.get(public), "✓ Lagret")
+	b.cookie = nil
+	contains(t, b.get(public), "1900,-")
+	contains(t, b.get("/side/garn"), "Pris pr. 15.05.2024", "<h2>Askeladden</h2>")
 }

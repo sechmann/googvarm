@@ -33,6 +33,48 @@ func (q *Queries) AddContact(ctx context.Context, arg AddContactParams) error {
 	return err
 }
 
+const addPriceCategory = `-- name: AddPriceCategory :exec
+INSERT INTO price_categories (list_slug, position, name) VALUES (?, ?, ?)
+`
+
+type AddPriceCategoryParams struct {
+	ListSlug string `json:"list_slug"`
+	Position int64  `json:"position"`
+	Name     string `json:"name"`
+}
+
+func (q *Queries) AddPriceCategory(ctx context.Context, arg AddPriceCategoryParams) error {
+	_, err := q.db.ExecContext(ctx, addPriceCategory, arg.ListSlug, arg.Position, arg.Name)
+	return err
+}
+
+const addPriceItem = `-- name: AddPriceItem :exec
+INSERT INTO price_items (list_slug, category, position, name, detail, amount, price) VALUES (?, ?, ?, ?, ?, ?, ?)
+`
+
+type AddPriceItemParams struct {
+	ListSlug string `json:"list_slug"`
+	Category int64  `json:"category"`
+	Position int64  `json:"position"`
+	Name     string `json:"name"`
+	Detail   string `json:"detail"`
+	Amount   string `json:"amount"`
+	Price    string `json:"price"`
+}
+
+func (q *Queries) AddPriceItem(ctx context.Context, arg AddPriceItemParams) error {
+	_, err := q.db.ExecContext(ctx, addPriceItem,
+		arg.ListSlug,
+		arg.Category,
+		arg.Position,
+		arg.Name,
+		arg.Detail,
+		arg.Amount,
+		arg.Price,
+	)
+	return err
+}
+
 const addProductImage = `-- name: AddProductImage :exec
 INSERT INTO product_images (name, "full", thumb) VALUES (?, ?, ?)
 `
@@ -69,45 +111,6 @@ func (q *Queries) AddSession(ctx context.Context, arg AddSessionParams) error {
 		arg.StartTime,
 		arg.EndTime,
 		arg.Note,
-	)
-	return err
-}
-
-const addYarnCategory = `-- name: AddYarnCategory :exec
-INSERT INTO yarn_categories (position, name) VALUES (?, ?)
-`
-
-type AddYarnCategoryParams struct {
-	Position int64  `json:"position"`
-	Name     string `json:"name"`
-}
-
-func (q *Queries) AddYarnCategory(ctx context.Context, arg AddYarnCategoryParams) error {
-	_, err := q.db.ExecContext(ctx, addYarnCategory, arg.Position, arg.Name)
-	return err
-}
-
-const addYarnItem = `-- name: AddYarnItem :exec
-INSERT INTO yarn_items (category, position, name, detail, amount, price) VALUES (?, ?, ?, ?, ?, ?)
-`
-
-type AddYarnItemParams struct {
-	Category int64  `json:"category"`
-	Position int64  `json:"position"`
-	Name     string `json:"name"`
-	Detail   string `json:"detail"`
-	Amount   string `json:"amount"`
-	Price    string `json:"price"`
-}
-
-func (q *Queries) AddYarnItem(ctx context.Context, arg AddYarnItemParams) error {
-	_, err := q.db.ExecContext(ctx, addYarnItem,
-		arg.Category,
-		arg.Position,
-		arg.Name,
-		arg.Detail,
-		arg.Amount,
-		arg.Price,
 	)
 	return err
 }
@@ -258,6 +261,16 @@ func (q *Queries) DeleteCourse(ctx context.Context, id int64) (int64, error) {
 	return result.RowsAffected()
 }
 
+const deletePriceCategories = `-- name: DeletePriceCategories :exec
+DELETE FROM price_categories WHERE list_slug=?
+`
+
+// Also deletes their items.
+func (q *Queries) DeletePriceCategories(ctx context.Context, listSlug string) error {
+	_, err := q.db.ExecContext(ctx, deletePriceCategories, listSlug)
+	return err
+}
+
 const deleteProduct = `-- name: DeleteProduct :execrows
 DELETE FROM products WHERE id=? AND category_id=?
 `
@@ -281,16 +294,6 @@ DELETE FROM course_sessions WHERE course_id=?
 
 func (q *Queries) DeleteSessions(ctx context.Context, courseID int64) error {
 	_, err := q.db.ExecContext(ctx, deleteSessions, courseID)
-	return err
-}
-
-const deleteYarnCategories = `-- name: DeleteYarnCategories :exec
-DELETE FROM yarn_categories
-`
-
-// Also deletes their items.
-func (q *Queries) DeleteYarnCategories(ctx context.Context) error {
-	_, err := q.db.ExecContext(ctx, deleteYarnCategories)
 	return err
 }
 
@@ -338,6 +341,84 @@ func (q *Queries) ListCourses(ctx context.Context, cutoff string) ([]Course, err
 		return nil, err
 	}
 	return items, nil
+}
+
+const priceCategories = `-- name: PriceCategories :many
+SELECT list_slug, position, name FROM price_categories WHERE list_slug=? ORDER BY position
+`
+
+func (q *Queries) PriceCategories(ctx context.Context, listSlug string) ([]PriceCategory, error) {
+	rows, err := q.db.QueryContext(ctx, priceCategories, listSlug)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PriceCategory{}
+	for rows.Next() {
+		var i PriceCategory
+		if err := rows.Scan(&i.ListSlug, &i.Position, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const priceItems = `-- name: PriceItems :many
+SELECT list_slug, category, position, name, detail, amount, price FROM price_items WHERE list_slug=? AND category=? ORDER BY position
+`
+
+type PriceItemsParams struct {
+	ListSlug string `json:"list_slug"`
+	Category int64  `json:"category"`
+}
+
+func (q *Queries) PriceItems(ctx context.Context, arg PriceItemsParams) ([]PriceItem, error) {
+	rows, err := q.db.QueryContext(ctx, priceItems, arg.ListSlug, arg.Category)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PriceItem{}
+	for rows.Next() {
+		var i PriceItem
+		if err := rows.Scan(
+			&i.ListSlug,
+			&i.Category,
+			&i.Position,
+			&i.Name,
+			&i.Detail,
+			&i.Amount,
+			&i.Price,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const priceListNote = `-- name: PriceListNote :one
+SELECT note FROM price_lists WHERE slug=?
+`
+
+func (q *Queries) PriceListNote(ctx context.Context, slug string) (string, error) {
+	row := q.db.QueryRowContext(ctx, priceListNote, slug)
+	var note string
+	err := row.Scan(&note)
+	return note, err
 }
 
 const productImage = `-- name: ProductImage :one
@@ -476,6 +557,20 @@ func (q *Queries) Sessions(ctx context.Context, courseID int64) ([]CourseSession
 	return items, nil
 }
 
+const setPriceListNote = `-- name: SetPriceListNote :exec
+UPDATE price_lists SET note=? WHERE slug=?
+`
+
+type SetPriceListNoteParams struct {
+	Note string `json:"note"`
+	Slug string `json:"slug"`
+}
+
+func (q *Queries) SetPriceListNote(ctx context.Context, arg SetPriceListNoteParams) error {
+	_, err := q.db.ExecContext(ctx, setPriceListNote, arg.Note, arg.Slug)
+	return err
+}
+
 const setProductPosition = `-- name: SetProductPosition :exec
 UPDATE products SET position=? WHERE id=?
 `
@@ -487,15 +582,6 @@ type SetProductPositionParams struct {
 
 func (q *Queries) SetProductPosition(ctx context.Context, arg SetProductPositionParams) error {
 	_, err := q.db.ExecContext(ctx, setProductPosition, arg.Position, arg.ID)
-	return err
-}
-
-const setYarnNote = `-- name: SetYarnNote :exec
-UPDATE yarn_list SET note=?
-`
-
-func (q *Queries) SetYarnNote(ctx context.Context, note string) error {
-	_, err := q.db.ExecContext(ctx, setYarnNote, note)
 	return err
 }
 
@@ -556,76 +642,4 @@ func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (i
 		return 0, err
 	}
 	return result.RowsAffected()
-}
-
-const yarnCategories = `-- name: YarnCategories :many
-SELECT position, name FROM yarn_categories ORDER BY position
-`
-
-func (q *Queries) YarnCategories(ctx context.Context) ([]YarnCategory, error) {
-	rows, err := q.db.QueryContext(ctx, yarnCategories)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []YarnCategory{}
-	for rows.Next() {
-		var i YarnCategory
-		if err := rows.Scan(&i.Position, &i.Name); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const yarnItems = `-- name: YarnItems :many
-SELECT category, position, name, detail, amount, price FROM yarn_items WHERE category=? ORDER BY position
-`
-
-func (q *Queries) YarnItems(ctx context.Context, category int64) ([]YarnItem, error) {
-	rows, err := q.db.QueryContext(ctx, yarnItems, category)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []YarnItem{}
-	for rows.Next() {
-		var i YarnItem
-		if err := rows.Scan(
-			&i.Category,
-			&i.Position,
-			&i.Name,
-			&i.Detail,
-			&i.Amount,
-			&i.Price,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, err
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const yarnNote = `-- name: YarnNote :one
-SELECT note FROM yarn_list
-`
-
-func (q *Queries) YarnNote(ctx context.Context) (string, error) {
-	row := q.db.QueryRowContext(ctx, yarnNote)
-	var note string
-	err := row.Scan(&note)
-	return note, err
 }
