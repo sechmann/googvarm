@@ -15,7 +15,7 @@
     <div class="logo"><img src="/logo.svg" fetchpriority="high" alt="Go og varm" width="346" height="125"></div>
     <nav class="site-nav" aria-label="Hovedmeny">{{range .Nav}}<a href="{{.Path}}"{{if eq .Path $.CurrentPath}} aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>
   </header>
-  {{if .Sidebar}}<div class="page-with-sidebar"><nav class="sidebar" aria-label="Undersider">{{range .Sidebar}}<a href="{{.Path}}"{{if eq .Path $.CurrentPath}} aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
+  {{if .Sidebar}}<div class="page-with-sidebar"><nav class="sidebar" aria-label="Undersider">{{range .Sidebar}}<a href="{{.Path}}"{{if .External}} target="_blank" rel="noopener"{{end}}{{if eq .Path $.CurrentPath}} aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
   <main>
     {{if eq .View "home"}}{{template "home" .}}
     {{else if eq .View "contact"}}{{template "contact" .}}

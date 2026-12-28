@@ -68,6 +68,11 @@ func newApp(db *sql.DB, cfg config) (*application, error) {
 }
 
 type link struct{ Label, Path string }
+
+func (l link) External() bool {
+	return strings.HasPrefix(l.Path, "https://") || strings.HasPrefix(l.Path, "http://")
+}
+
 type section struct {
 	link
 	Children []link
