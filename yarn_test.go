@@ -128,17 +128,27 @@ func TestYarn(t *testing.T) {
 func TestSheepskinPriceList(t *testing.T) {
 	b := fresh(t)
 	const public, admin = "/side/prisliste-saueskinn", "/admin/prisliste-saueskinn"
+	const equipment, equipmentAdmin = "/side/prisliste-skinnfellutstyr", "/admin/prisliste-skinnfellutstyr"
 	body := b.get(public)
 	contains(t, body, `href="/yarn-print.css" media="print"`, `class="yarn-print-columns"`,
 		"Prisliste saueskinn – Go' og varm", "Høst 26 · Klipping av saueskinn + 150,-",
-		"<h2>Pelssau</h2>", "1850,-", "Norske babyskinn", "Spalt til såler", "Skinnfellutstyr", "Buntmakerkniv m/ blad")
-	if strings.Contains(body, "<textarea") || strings.Count(body, "yarn-table--read") != 8 {
+		"<h2>Pelssau</h2>", "1850,-", "Norske babyskinn", "Spalt til såler")
+	if strings.Contains(body, "<textarea") || strings.Contains(body, "Buntmakerkniv m/ blad") || strings.Count(body, "yarn-table--read") != 7 {
 		t.Fatal("unexpected public price list")
+	}
+	contains(t, b.get("/products/skinnfeller"), `href="/side/prisliste-skinnfellutstyr">Prisliste skinnfellutstyr</a>`)
+	equipmentBody := b.get(equipment)
+	contains(t, equipmentBody, `href="/yarn-print.css" media="print"`, `class="yarn-print-columns"`,
+		"Prisliste skinnfellutstyr – Go' og varm", "Høst 26", "Buntmakerkniv m/ blad", "495,-")
+	if strings.Contains(equipmentBody, "Pelssau") {
+		t.Fatal("sheepskin prices shown in the equipment list")
 	}
 
 	b.request("POST", admin, url.Values{}, 403)
+	b.request("POST", equipmentAdmin, url.Values{}, 403)
 	token := b.login()
 	contains(t, b.get(public), `action="/admin/prisliste-saueskinn"`, `data-yarn="add-category"`)
+	contains(t, b.get(equipment), `action="/admin/prisliste-skinnfellutstyr"`, `data-yarn="add-category"`)
 	list, err := loadPriceList(t.Context(), b.app.db, "prisliste-saueskinn")
 	if err != nil {
 		t.Fatal(err)
@@ -155,7 +165,17 @@ func TestSheepskinPriceList(t *testing.T) {
 		t.Fatal("sheepskin save message shown on Garn")
 	}
 	contains(t, b.get(public), "✓ Lagret")
+
+	tools, err := loadPriceList(t.Context(), b.app.db, "prisliste-skinnfellutstyr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tools.Note = "Oppdatert utstyrsliste"
+	if to := b.request("POST", equipmentAdmin, yarnForm(token, tools), 303).Header().Get("Location"); to != equipment {
+		t.Fatal(to)
+	}
 	b.cookie = nil
-	contains(t, b.get(public), "1900,-")
+	contains(t, b.get(equipment), "Oppdatert utstyrsliste", "Buntmakerkniv m/ blad")
+	contains(t, b.get(public), "1900,-", "Høst 26 · Klipping av saueskinn + 150,-")
 	contains(t, b.get("/side/garn"), "Pris pr. 15.05.2024", "<h2>Askeladden</h2>")
 }

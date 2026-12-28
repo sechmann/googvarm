@@ -76,7 +76,7 @@ type section struct {
 var nav = []section{
 	{link{"Hjem", "/"}, nil},
 	{link{"Saueskinn", "/products/saueskinn"}, []link{{"Vask av saueskinn", "https://www.granberggarveri.no/tips-og-raad"}, {"Prisliste saueskinn", "/side/prisliste-saueskinn"}}},
-	{link{"Skinnprodukter", "/skinnprodukter"}, []link{{"Skinnfeller", "/products/skinnfeller"}, {"Babyposer", "/products/babyposer"}, {"Vuggefell", "/products/vuggefell"}, {"Diverse", "/products/diverse"}}},
+	{link{"Skinnprodukter", "/skinnprodukter"}, []link{{"Skinnfeller", "/products/skinnfeller"}, {"Prisliste skinnfellutstyr", "/side/prisliste-skinnfellutstyr"}, {"Babyposer", "/products/babyposer"}, {"Vuggefell", "/products/vuggefell"}, {"Diverse", "/products/diverse"}}},
 	{link{"Ull til toving", "/products/ull-til-toving"}, []link{{"Prisliste ull til toving", "/side/prisliste-ull-til-toving"}}},
 	{link{"Garn", "/side/garn"}, nil},
 	{link{"Ullsåler", "/products/ullsaler"}, nil},
@@ -163,6 +163,7 @@ func (a *application) routes() http.Handler {
 	pages.HandleFunc("GET /side/kurs", a.courses)
 	a.registerPriceList(pages, "garn", "Garn")
 	a.registerPriceList(pages, "prisliste-saueskinn", "Prisliste saueskinn")
+	a.registerPriceList(pages, "prisliste-skinnfellutstyr", "Prisliste skinnfellutstyr")
 	pages.HandleFunc("GET /side/{slug}", func(w http.ResponseWriter, r *http.Request) {
 		title, _ := navigation(r.URL.Path)
 		if title == "" {
