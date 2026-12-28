@@ -17,8 +17,8 @@
 {{with .PriceList.Note}}<p class="yarn-note">{{.}}</p>{{end}}
 {{range .PriceList.Categories}}<section class="yarn-category">
   {{with .Name}}<h2>{{.}}</h2>{{end}}
-  {{with .Items}}<table class="yarn-table yarn-table--read" role="table">{{template "yarnColumns" false}}<tbody role="rowgroup">
-    {{range .}}{{template "yarnReadRow" .}}{{end}}</tbody></table>{{end}}
+  {{with .Items}}<table class="yarn-table yarn-table--read" role="table"><tbody role="rowgroup">
+    {{range .}}{{template "yarnScreenRow" .}}{{end}}</tbody></table>{{end}}
 </section>
 {{end}}
 </div>
@@ -43,7 +43,10 @@
 
 {{define "yarnReadRow"}}<tr role="row"><td role="cell" class="yarn-name">{{.Name}}</td><td role="cell" class="yarn-detail">{{.Detail}}</td><td role="cell" class="yarn-amount">{{.Amount}}</td><td role="cell" class="yarn-price">{{.Price}}</td></tr>{{end}}
 
-{{define "yarnColumns"}}<colgroup class="yarn-screen-columns"><col><col><col><col>{{if .}}<col class="yarn-actions-column">{{end}}</colgroup>{{end}}
+{{define "yarnScreenRow"}}<tr role="row">
+  <td role="cell"><span class="yarn-name">{{.Name}}</span>{{with .Detail}}<span class="yarn-detail">{{.}}</span>{{end}}</td>
+  <td role="cell" class="yarn-price-cell">{{with .Price}}<span class="yarn-price">{{.}}</span>{{end}}{{with .Amount}}<span class="yarn-amount">{{.}}</span>{{end}}</td>
+</tr>{{end}}
 
 {{define "yarnEditCategory"}}<section class="yarn-category">
   <div class="yarn-category-bar">
@@ -53,7 +56,7 @@
     <button type="button" class="btn-edit" data-yarn="down" title="Flytt kategorien ned" aria-label="Flytt kategorien ned">↓</button>
     <button type="button" class="btn-edit" data-yarn="remove-category" title="Slett kategorien" aria-label="Slett kategorien">✕</button>
   </div>
-  <table class="yarn-table yarn-table--edit" role="table">{{template "yarnColumns" true}}<tbody role="rowgroup">{{range .Items}}{{template "yarnEditRow" .}}{{else}}{{range emptyYarn.Items}}{{template "yarnEditRow" .}}{{end}}{{end}}</tbody></table>
+  <table class="yarn-table yarn-table--edit" role="table"><colgroup class="yarn-screen-columns"><col><col><col><col><col class="yarn-actions-column"></colgroup><tbody role="rowgroup">{{range .Items}}{{template "yarnEditRow" .}}{{else}}{{range emptyYarn.Items}}{{template "yarnEditRow" .}}{{end}}{{end}}</tbody></table>
 </section>{{end}}
 
 {{define "yarnEditRow"}}<tr role="row">
