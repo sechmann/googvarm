@@ -24,8 +24,9 @@
 </div>
 {{end}}
 <div class="yarn-print-only">
-  <div class="yarn-print-columns">
-    {{range $index, $categories := .PriceList.PrintColumns}}<div>
+  {{$columns := .PriceList.PrintColumns}}
+  <div class="yarn-print-columns{{if eq (len $columns) 1}} yarn-print-columns--single{{end}}">
+    {{range $index, $categories := $columns}}<div>
       {{if eq $index 0}}
         <h1>{{$.Title}} – Go' og varm</h1>
         {{with $.PriceList.Note}}<p class="yarn-note">{{.}}</p>{{end}}

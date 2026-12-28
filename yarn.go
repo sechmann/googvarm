@@ -28,14 +28,18 @@ type priceCategory struct {
 	Items []store.PriceItem
 }
 
-func (y priceList) PrintColumns() [2][]priceCategory {
+func (y priceList) PrintColumns() [][]priceCategory {
+	const singleColumnRows = 32
 	const headingRows = 2
-	var columns [2][]priceCategory
 	height := headingRows * len(y.Categories)
 	for _, category := range y.Categories {
 		height += len(category.Items)
 	}
+	if height <= singleColumnRows {
+		return [][]priceCategory{y.Categories}
+	}
 
+	columns := make([][]priceCategory, 2)
 	remaining := max(headingRows+1, (height+1)/2)
 	for _, category := range y.Categories {
 		switch {

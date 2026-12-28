@@ -138,10 +138,10 @@ func TestSheepskinPriceList(t *testing.T) {
 	}
 	contains(t, b.get("/products/skinnfeller"), `href="/side/prisliste-skinnfellutstyr">Prisliste skinnfellutstyr</a>`)
 	equipmentBody := b.get(equipment)
-	contains(t, equipmentBody, `href="/yarn-print.css" media="print"`, `class="yarn-print-columns"`,
+	contains(t, equipmentBody, `href="/yarn-print.css" media="print"`, `class="yarn-print-columns yarn-print-columns--single"`,
 		"Prisliste skinnfellutstyr – Go' og varm", "Høst 26", "Buntmakerkniv m/ blad", "495,-")
-	if strings.Contains(equipmentBody, "Pelssau") {
-		t.Fatal("sheepskin prices shown in the equipment list")
+	if strings.Contains(equipmentBody, "Pelssau") || strings.Count(equipmentBody, "yarn-print-table") != 1 {
+		t.Fatal("expected a single equipment print table")
 	}
 
 	b.request("POST", admin, url.Values{}, 403)

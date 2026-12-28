@@ -53,6 +53,12 @@ p.yarn-note {
   align-items: start;
 }
 
+.yarn-print-columns--single {
+  display: block;
+  max-width: 145mm;
+  margin-inline: auto;
+}
+
 .yarn-print-table {
   margin-bottom: 1.5mm;
   font-size: 8pt;
@@ -86,4 +92,12 @@ p.yarn-note {
 .yarn-print-table td {
   border-color: #aaa;
   padding: 0.25mm 0.7mm;
+}
+
+.yarn-print-columns--single .yarn-print-table {
+  font-size: 10pt;
+}
+
+.yarn-print-columns--single .yarn-print-table td {
+  padding: 0.6mm 1mm;
 }
