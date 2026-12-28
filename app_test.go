@@ -102,6 +102,9 @@ func TestPublic(t *testing.T) {
 	b := fresh(t)
 	for _, s := range nav {
 		for _, item := range append([]link{s.link}, s.Children...) {
+			if !strings.HasPrefix(item.Path, "/") {
+				continue
+			}
 			code := 200
 			if item.Path != "/" && !strings.Contains(item.Path[1:], "/") && item.Path != "/kontakt" {
 				code = 302
@@ -123,6 +126,7 @@ func TestPublic(t *testing.T) {
 	b.request("GET", "/saueskinn", nil, 301)
 	contains(t, b.get("/"), "10.00-18.00", "Go' og varm")
 	contains(t, b.get("/kontakt"), "Kart til", "10–18")
+	contains(t, b.get("/products/saueskinn"), `href="https://www.granberggarveri.no/tips-og-raad">Vask av saueskinn</a>`)
 	contains(t, b.get("/products/skinnfeller"), "lightbox-trigger")
 	all := b.get("/side/kurs?vis=tidligere")
 	contains(t, all, "Plantefargekurs", "tel:+4792621297", "kl. 10–15", "12/1")

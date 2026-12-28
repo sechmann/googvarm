@@ -75,7 +75,7 @@ type section struct {
 
 var nav = []section{
 	{link{"Hjem", "/"}, nil},
-	{link{"Saueskinn", "/products/saueskinn"}, []link{{"Vask av saueskinn", "/side/vask-av-saueskinn"}, {"Prisliste saueskinn", "/side/prisliste-saueskinn"}}},
+	{link{"Saueskinn", "/products/saueskinn"}, []link{{"Vask av saueskinn", "https://www.granberggarveri.no/tips-og-raad"}, {"Prisliste saueskinn", "/side/prisliste-saueskinn"}}},
 	{link{"Skinnprodukter", "/skinnprodukter"}, []link{{"Skinnfeller", "/products/skinnfeller"}, {"Babyposer", "/products/babyposer"}, {"Vuggefell", "/products/vuggefell"}, {"Diverse", "/products/diverse"}}},
 	{link{"Ull til toving", "/products/ull-til-toving"}, []link{{"Prisliste ull til toving", "/side/prisliste-ull-til-toving"}}},
 	{link{"Garn", "/side/garn"}, nil},
