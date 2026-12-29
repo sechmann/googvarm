@@ -76,7 +76,6 @@ type Product struct {
 	CategoryID  int64  `json:"category_id"`
 	Name        string `json:"name"`
 	Description string `json:"description"`
-	Image       string `json:"image"`
 	Position    int64  `json:"position"`
 }
 
@@ -84,6 +83,13 @@ type ProductImage struct {
 	Name  string `json:"name"`
 	Full  []byte `json:"full"`
 	Thumb []byte `json:"thumb"`
+}
+
+type ProductPhoto struct {
+	ID        int64  `json:"id"`
+	ProductID int64  `json:"product_id"`
+	Position  int64  `json:"position"`
+	Image     string `json:"image"`
 }
 
 type WebSession struct {

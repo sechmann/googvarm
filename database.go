@@ -174,8 +174,11 @@ func adoptImages(db *sql.DB) error {
 
 type seedData struct {
 	Categories []store.Category
-	Products   []store.Product
-	Courses    []course
+	Products   []struct {
+		store.Product
+		Image string `json:"image"`
+	}
+	Courses []course
 }
 
 func (s seedData) install(db *sql.DB) error {
@@ -184,14 +187,21 @@ func (s seedData) install(db *sql.DB) error {
 		return err
 	}
 	defer tx.Rollback()
+	ctx := context.Background()
+	q := store.New(tx)
 	for _, c := range s.Categories {
 		if _, err = tx.Exec(`INSERT INTO categories(id,name,slug) VALUES (?,?,?)`, c.ID, c.Name, c.Slug); err != nil {
 			return err
 		}
 	}
 	for _, p := range s.Products {
-		if _, err = tx.Exec(`INSERT INTO products(id,category_id,name,description,image) VALUES(?,?,?,?,?)`, p.ID, p.CategoryID, p.Name, p.Description, p.Image); err != nil {
+		if _, err = tx.Exec(`INSERT INTO products(id,category_id,name,description) VALUES(?,?,?,?)`, p.ID, p.CategoryID, p.Name, p.Description); err != nil {
 			return err
+		}
+		if p.Image != "" {
+			if err = q.AddProductPhoto(ctx, store.AddProductPhotoParams{ProductID: p.ID, Image: p.Image}); err != nil {
+				return err
+			}
 		}
 	}
 	for _, c := range s.Courses {
@@ -201,7 +211,7 @@ func (s seedData) install(db *sql.DB) error {
 		if _, err = tx.Exec(`INSERT INTO courses(id,title,duration,arranger,venue,notes) VALUES (?,?,?,?,?,?)`, c.ID, c.Title, c.Duration, c.Arranger, c.Venue, c.Notes); err != nil {
 			return err
 		}
-		if err = c.saveRows(context.Background(), store.New(tx)); err != nil {
+		if err = c.saveRows(ctx, q); err != nil {
 			return err
 		}
 	}

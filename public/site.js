@@ -29,11 +29,6 @@ for (const group of document.querySelectorAll('.course-form fieldset')) updateRo
 document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
-  if (button.dataset.image) {
-    const full = document.querySelector('#lightbox img');
-    full.src = button.dataset.image;
-    full.alt = button.querySelector('img').alt;
-  }
   // Older browsers support dialog.showModal() but not invoker commands.
   if (button.hasAttribute('commandfor') && !('commandForElement' in button)) {
     const dialog = document.getElementById(button.getAttribute('commandfor'));

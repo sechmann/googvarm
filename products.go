@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"path"
@@ -20,10 +21,36 @@ import (
 // uploads prefixes the name of every image stored in the database.
 const uploads = "uploads/"
 
+const maxProductPhotos = 10
+
+var (
+	errPhotoOrder  = userError("Ugyldig bilderekkefølge. Last siden på nytt.")
+	errPhotoLimit  = userError("Et produkt kan ha maks 10 bilder.")
+	errStalePhotos = userError("Bildene er endret siden du åpnet skjemaet. Last siden på nytt.")
+)
+
+type productView struct {
+	store.Product
+	Photos []store.ProductPhoto
+}
+
+func (p productView) PhotoSnapshot() string {
+	ids := make([]string, len(p.Photos))
+	for i, photo := range p.Photos {
+		ids[i] = strconv.FormatInt(photo.ID, 10)
+	}
+	return strings.Join(ids, ",")
+}
+
 type product struct {
 	store.Product
-	RemoveImage bool
-	Full, Thumb []byte // A newly uploaded image, if any.
+	snapshot *string
+	order    []string
+	uploads  []photoUpload
+}
+
+type photoUpload struct {
+	Full, Thumb []byte
 }
 
 func thumb(filename string) string {
@@ -33,7 +60,15 @@ func thumb(filename string) string {
 
 func parseProduct(f url.Values) (product, error) {
 	get := func(k string) string { return strings.TrimSpace(strings.ReplaceAll(f.Get(k), "\r\n", "\n")) }
-	p := product{Product: store.Product{Name: get("name"), Description: get("description")}, RemoveImage: f.Get("remove_image") != ""}
+	p := product{Product: store.Product{Name: get("name"), Description: get("description")}}
+	if f.Has("photo_snapshot") {
+		snapshot := f.Get("photo_snapshot")
+		p.snapshot = &snapshot
+		p.order = f["photo_order"]
+		if len(p.order) > maxProductPhotos {
+			return p, errPhotoLimit
+		}
+	}
 	if validate.Var(p.Name, "required,max=200") != nil {
 		return p, userError("Navnet må inneholde 1 til 200 tegn.")
 	}
@@ -43,25 +78,114 @@ func parseProduct(f url.Values) (product, error) {
 	return p, nil
 }
 
-// readImage leaves the product unchanged if no file was chosen.
-func (p *product) readImage(r *http.Request) error {
-	file, header, err := r.FormFile("image")
-	if errors.Is(err, http.ErrMissingFile) || errors.Is(err, http.ErrNotMultipart) {
+func (p *product) readImages(r *http.Request) error {
+	if r.MultipartForm == nil {
 		return nil
 	}
+	files := r.MultipartForm.File["image"]
+	if len(files) > maxProductPhotos {
+		return errPhotoLimit
+	}
+	var total int64
+	for _, header := range files {
+		total += header.Size
+		if header.Size > maxImageSize {
+			return userError("Hvert bilde kan være maks 20 MB.")
+		}
+	}
+	if total > maxPhotoBytes {
+		return userError("Nye bilder kan være maks 40 MB til sammen per lagring.")
+	}
+	for _, header := range files {
+		upload, err := readPhoto(header)
+		if err != nil {
+			return err
+		}
+		p.uploads = append(p.uploads, upload)
+	}
+	return nil
+}
+
+func readPhoto(header *multipart.FileHeader) (photoUpload, error) {
+	file, err := header.Open()
 	if err != nil {
-		return errImage
+		return photoUpload{}, errImage
 	}
 	defer file.Close()
-	if header.Size > 20<<20 {
-		return userError("Bildet kan være maks 20 MB.")
-	}
 	raw, err := io.ReadAll(file)
 	if err != nil {
-		return errImage
+		return photoUpload{}, errImage
 	}
-	p.Full, p.Thumb, err = productImages(raw)
-	return err
+	full, thumb, err := productImages(raw)
+	return photoUpload{Full: full, Thumb: thumb}, err
+}
+
+func (p *product) savePhotos(ctx context.Context, q *store.Queries) error {
+	current, err := q.ProductPhotos(ctx, p.ID)
+	if err != nil {
+		return err
+	}
+	order := p.order
+	if p.snapshot == nil {
+		// Older forms can still update text or append photos.
+		for _, photo := range current {
+			order = append(order, strconv.FormatInt(photo.ID, 10))
+		}
+	} else if *p.snapshot != (productView{Photos: current}).PhotoSnapshot() {
+		return errStalePhotos
+	}
+
+	byID := make(map[string]store.ProductPhoto, len(current))
+	for _, photo := range current {
+		byID[strconv.FormatInt(photo.ID, 10)] = photo
+	}
+	pending := make([]store.ProductPhoto, 0, len(order))
+	newPhotos := 0
+	for _, entry := range order {
+		if entry == "new" {
+			newPhotos++
+			pending = append(pending, store.ProductPhoto{})
+			continue
+		}
+		photo, ok := byID[entry]
+		if !ok {
+			return errPhotoOrder
+		}
+		delete(byID, entry)
+		pending = append(pending, photo)
+	}
+	if newPhotos > len(p.uploads) {
+		return errPhotoOrder
+	}
+	// A native file submission appends photos without requiring order markers.
+	for range len(p.uploads) - newPhotos {
+		pending = append(pending, store.ProductPhoto{})
+	}
+	if len(pending) > maxProductPhotos {
+		return errPhotoLimit
+	}
+	if slices.Equal(pending, current) {
+		return nil
+	}
+	if err := q.DeleteProductPhotos(ctx, p.ID); err != nil {
+		return err
+	}
+	next := 0
+	for i, photo := range pending {
+		if photo.ID == 0 {
+			upload := p.uploads[next]
+			next++
+			// An opaque URL per upload allows immutable caching.
+			photo.Image = uploads + strings.ToLower(rand.Text()) + ".jpg"
+			if err := q.AddProductImage(ctx, store.AddProductImageParams{Name: photo.Image, Full: upload.Full, Thumb: upload.Thumb}); err != nil {
+				return err
+			}
+		}
+		if err := q.AddProductPhoto(ctx, store.AddProductPhotoParams{ID: photo.ID, ProductID: p.ID, Position: int64(i), Image: photo.Image}); err != nil {
+			return err
+		}
+	}
+	return q.PruneProductImages(ctx)
 }
 
 func (p *product) save(ctx context.Context, db *sql.DB) error {
@@ -71,21 +195,13 @@ func (p *product) save(ctx context.Context, db *sql.DB) error {
 	}
 	defer tx.Rollback()
 	q := store.New(tx)
-	if p.Full != nil {
-		// A new name per upload lets browsers cache images indefinitely.
-		p.Image = uploads + strings.ToLower(rand.Text()) + ".jpg"
-		if err = q.AddProductImage(ctx, store.AddProductImageParams{Name: p.Image, Full: p.Full, Thumb: p.Thumb}); err != nil {
-			return err
-		}
-	}
 	if p.ID == 0 {
-		p.ID, err = q.CreateProduct(ctx, store.CreateProductParams{CategoryID: p.CategoryID, Name: p.Name, Description: p.Description, Image: p.Image})
+		p.ID, err = q.CreateProduct(ctx, store.CreateProductParams{CategoryID: p.CategoryID, Name: p.Name, Description: p.Description})
 		if err != nil {
 			return err
 		}
 	} else {
-		image := sql.NullString{String: p.Image, Valid: p.Full != nil || p.RemoveImage}
-		n, err := q.UpdateProduct(ctx, store.UpdateProductParams{ID: p.ID, CategoryID: p.CategoryID, Name: p.Name, Description: p.Description, Image: image})
+		n, err := q.UpdateProduct(ctx, store.UpdateProductParams{ID: p.ID, CategoryID: p.CategoryID, Name: p.Name, Description: p.Description})
 		if err != nil {
 			return err
 		}
@@ -93,7 +209,7 @@ func (p *product) save(ctx context.Context, db *sql.DB) error {
 			return sql.ErrNoRows
 		}
 	}
-	if err = q.PruneProductImages(ctx); err != nil {
+	if err := p.savePhotos(ctx, q); err != nil {
 		return err
 	}
 	return tx.Commit()
@@ -150,18 +266,42 @@ func moveProduct(ctx context.Context, db *sql.DB, id, category int64, offset int
 }
 
 func (a *application) products(w http.ResponseWriter, r *http.Request) {
-	q := store.New(a.db)
-	cat, err := q.Category(r.Context(), r.PathValue("slug"))
+	cat, views, err := loadProducts(r.Context(), a.db, r.PathValue("slug"))
 	if err != nil {
 		a.failure(w, r, err)
 		return
 	}
-	products, err := q.Products(r.Context(), cat.ID)
+	a.render(w, r, http.StatusOK, page{View: "products", Title: cat.Name, Slug: cat.Slug, Products: views})
+}
+
+func loadProducts(ctx context.Context, db *sql.DB, slug string) (store.Category, []productView, error) {
+	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
-		a.failure(w, r, err)
-		return
+		return store.Category{}, nil, err
 	}
-	a.render(w, r, http.StatusOK, page{View: "products", Title: cat.Name, Slug: cat.Slug, Products: products})
+	defer tx.Rollback()
+	q := store.New(tx)
+	cat, err := q.Category(ctx, slug)
+	if err != nil {
+		return cat, nil, err
+	}
+	products, err := q.Products(ctx, cat.ID)
+	if err != nil {
+		return cat, nil, err
+	}
+	photos, err := q.CategoryPhotos(ctx, cat.ID)
+	if err != nil {
+		return cat, nil, err
+	}
+	byProduct := make(map[int64][]store.ProductPhoto)
+	for _, photo := range photos {
+		byProduct[photo.ProductID] = append(byProduct[photo.ProductID], photo)
+	}
+	views := make([]productView, 0, len(products))
+	for _, p := range products {
+		views = append(views, productView{Product: p, Photos: byProduct[p.ID]})
+	}
+	return cat, views, tx.Commit()
 }
 
 // productTarget resolves the category and optional product ID in an admin URL.
@@ -188,16 +328,24 @@ func (a *application) saveProduct(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, err := parseProduct(r.PostForm)
+	p.ID, p.CategoryID = id, cat.ID
 	if err == nil {
-		err = p.readImage(r)
+		err = p.readImages(r)
+	}
+	if err == nil {
+		err = p.save(r.Context(), a.db)
 	}
 	if err != nil {
-		a.render(w, r, http.StatusBadRequest, page{Title: "Kunne ikke lagre produktet", View: "invalid", Return: "/products/" + cat.Slug, Message: err.Error()})
-		return
-	}
-	p.ID, p.CategoryID = id, cat.ID
-	if err = p.save(r.Context(), a.db); err != nil {
-		a.failure(w, r, err)
+		var invalid userError
+		if !errors.As(err, &invalid) {
+			a.failure(w, r, err)
+			return
+		}
+		status := http.StatusBadRequest
+		if errors.Is(err, errStalePhotos) {
+			status = http.StatusConflict
+		}
+		a.render(w, r, status, page{Title: "Kunne ikke lagre produktet", View: "invalid", Return: "/products/" + cat.Slug, Message: err.Error()})
 		return
 	}
 	http.Redirect(w, r, fmt.Sprintf("/products/%s#product-%d", cat.Slug, p.ID), http.StatusSeeOther)

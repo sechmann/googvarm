@@ -13,10 +13,12 @@ import (
 )
 
 const (
-	maxUpload = 21 << 20 // A 20 MB image plus the other form fields.
-	maxPixels = 50_000_000
-	fullSize  = 1600 // Longest side.
-	thumbSize = 800  // Width; shown at up to 400 CSS pixels.
+	maxImageSize  = 20 << 20
+	maxPhotoBytes = 40 << 20
+	maxUpload     = maxPhotoBytes + 1<<20 // Photos plus the other form fields.
+	maxPixels     = 50_000_000
+	fullSize      = 1600 // Longest side.
+	thumbSize     = 800  // Width; shown at up to 400 CSS pixels.
 )
 
 var errImage = userError("Bildet kunne ikke leses. Bruk JPEG, PNG eller WebP.")

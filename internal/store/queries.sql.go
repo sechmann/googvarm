@@ -90,6 +90,28 @@ func (q *Queries) AddProductImage(ctx context.Context, arg AddProductImageParams
 	return err
 }
 
+const addProductPhoto = `-- name: AddProductPhoto :exec
+INSERT INTO product_photos (id, product_id, position, image)
+VALUES (nullif(CAST(?1 AS INTEGER), 0), ?2, ?3, ?4)
+`
+
+type AddProductPhotoParams struct {
+	ID        int64  `json:"id"`
+	ProductID int64  `json:"product_id"`
+	Position  int64  `json:"position"`
+	Image     string `json:"image"`
+}
+
+func (q *Queries) AddProductPhoto(ctx context.Context, arg AddProductPhotoParams) error {
+	_, err := q.db.ExecContext(ctx, addProductPhoto,
+		arg.ID,
+		arg.ProductID,
+		arg.Position,
+		arg.Image,
+	)
+	return err
+}
+
 const addSession = `-- name: AddSession :exec
 INSERT INTO course_sessions (course_id, position, date, start_time, end_time, note) VALUES (?, ?, ?, ?, ?, ?)
 `
@@ -116,7 +138,7 @@ func (q *Queries) AddSession(ctx context.Context, arg AddSessionParams) error {
 }
 
 const bundledImages = `-- name: BundledImages :many
-SELECT DISTINCT image FROM products WHERE image <> '' AND image NOT LIKE 'uploads/%'
+SELECT DISTINCT image FROM product_photos WHERE image NOT LIKE 'uploads/%'
 `
 
 func (q *Queries) BundledImages(ctx context.Context) ([]string, error) {
@@ -151,6 +173,39 @@ func (q *Queries) Category(ctx context.Context, slug string) (Category, error) {
 	var i Category
 	err := row.Scan(&i.ID, &i.Name, &i.Slug)
 	return i, err
+}
+
+const categoryPhotos = `-- name: CategoryPhotos :many
+SELECT photo.id, photo.product_id, photo.position, photo.image FROM product_photos photo JOIN products p ON p.id=photo.product_id
+WHERE p.category_id=? ORDER BY photo.product_id, photo.position
+`
+
+func (q *Queries) CategoryPhotos(ctx context.Context, categoryID int64) ([]ProductPhoto, error) {
+	rows, err := q.db.QueryContext(ctx, categoryPhotos, categoryID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ProductPhoto{}
+	for rows.Next() {
+		var i ProductPhoto
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProductID,
+			&i.Position,
+			&i.Image,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const contacts = `-- name: Contacts :many
@@ -212,8 +267,8 @@ func (q *Queries) CreateCourse(ctx context.Context, arg CreateCourseParams) (int
 }
 
 const createProduct = `-- name: CreateProduct :one
-INSERT INTO products (category_id, name, description, image, position)
-VALUES (?1, ?2, ?3, ?4,
+INSERT INTO products (category_id, name, description, position)
+VALUES (?1, ?2, ?3,
     (SELECT coalesce(max(p.position), 0) + 1 FROM products p WHERE p.category_id = ?1))
 RETURNING id
 `
@@ -222,17 +277,11 @@ type CreateProductParams struct {
 	CategoryID  int64  `json:"category_id"`
 	Name        string `json:"name"`
 	Description string `json:"description"`
-	Image       string `json:"image"`
 }
 
 // New products go last in their category.
 func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (int64, error) {
-	row := q.db.QueryRowContext(ctx, createProduct,
-		arg.CategoryID,
-		arg.Name,
-		arg.Description,
-		arg.Image,
-	)
+	row := q.db.QueryRowContext(ctx, createProduct, arg.CategoryID, arg.Name, arg.Description)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
@@ -284,6 +333,15 @@ func (q *Queries) DeleteProduct(ctx context.Context, arg DeleteProductParams) (i
 		return 0, err
 	}
 	return result.RowsAffected()
+}
+
+const deleteProductPhotos = `-- name: DeleteProductPhotos :exec
+DELETE FROM product_photos WHERE product_id=?
+`
+
+func (q *Queries) DeleteProductPhotos(ctx context.Context, productID int64) error {
+	_, err := q.db.ExecContext(ctx, deleteProductPhotos, productID)
+	return err
 }
 
 const deleteSessions = `-- name: DeleteSessions :exec
@@ -430,6 +488,38 @@ func (q *Queries) ProductImage(ctx context.Context, name string) ([]byte, error)
 	return full, err
 }
 
+const productPhotos = `-- name: ProductPhotos :many
+SELECT id, product_id, position, image FROM product_photos WHERE product_id=? ORDER BY position
+`
+
+func (q *Queries) ProductPhotos(ctx context.Context, productID int64) ([]ProductPhoto, error) {
+	rows, err := q.db.QueryContext(ctx, productPhotos, productID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ProductPhoto{}
+	for rows.Next() {
+		var i ProductPhoto
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProductID,
+			&i.Position,
+			&i.Image,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const productThumb = `-- name: ProductThumb :one
 SELECT thumb FROM product_images WHERE name=?
 `
@@ -442,7 +532,7 @@ func (q *Queries) ProductThumb(ctx context.Context, name string) ([]byte, error)
 }
 
 const products = `-- name: Products :many
-SELECT id, category_id, name, description, image, position FROM products WHERE category_id = ? ORDER BY position, id
+SELECT id, category_id, name, description, position FROM products WHERE category_id = ? ORDER BY position, id
 `
 
 func (q *Queries) Products(ctx context.Context, categoryID int64) ([]Product, error) {
@@ -459,7 +549,6 @@ func (q *Queries) Products(ctx context.Context, categoryID int64) ([]Product, er
 			&i.CategoryID,
 			&i.Name,
 			&i.Description,
-			&i.Image,
 			&i.Position,
 		); err != nil {
 			return nil, err
@@ -485,7 +574,7 @@ func (q *Queries) PruneAttempts(ctx context.Context) error {
 }
 
 const pruneProductImages = `-- name: PruneProductImages :exec
-DELETE FROM product_images WHERE name NOT IN (SELECT image FROM products)
+DELETE FROM product_images WHERE name NOT IN (SELECT image FROM product_photos)
 `
 
 func (q *Queries) PruneProductImages(ctx context.Context) error {
@@ -494,7 +583,7 @@ func (q *Queries) PruneProductImages(ctx context.Context) error {
 }
 
 const renameProductImage = `-- name: RenameProductImage :exec
-UPDATE products SET image=?1 WHERE image=?2
+UPDATE product_photos SET image=?1 WHERE image=?2
 `
 
 type RenameProductImageParams struct {
@@ -611,25 +700,21 @@ func (q *Queries) UpdateCourse(ctx context.Context, arg UpdateCourseParams) (int
 }
 
 const updateProduct = `-- name: UpdateProduct :execrows
-UPDATE products SET name=?1, description=?2,
-    image=coalesce(?3, image)
-WHERE id=?4 AND category_id=?5
+UPDATE products SET name=?1, description=?2
+WHERE id=?3 AND category_id=?4
 `
 
 type UpdateProductParams struct {
-	Name        string         `json:"name"`
-	Description string         `json:"description"`
-	Image       sql.NullString `json:"image"`
-	ID          int64          `json:"id"`
-	CategoryID  int64          `json:"category_id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	ID          int64  `json:"id"`
+	CategoryID  int64  `json:"category_id"`
 }
 
-// A null image keeps the current one.
 func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, updateProduct,
 		arg.Name,
 		arg.Description,
-		arg.Image,
 		arg.ID,
 		arg.CategoryID,
 	)

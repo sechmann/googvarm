@@ -13,8 +13,11 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+
+	"googvarm/internal/store"
 )
 
 func testImage(w, h int) *image.RGBA {
@@ -43,6 +46,14 @@ func pngFile(t *testing.T, w, h int) []byte {
 // upload submits the form as a browser does; a nil file means none was chosen.
 func (b *browser) upload(path string, form url.Values, file []byte, want int) *httptest.ResponseRecorder {
 	b.t.Helper()
+	if file == nil {
+		return b.uploadPhotos(path, form, want)
+	}
+	return b.uploadPhotos(path, form, want, file)
+}
+
+func (b *browser) uploadPhotos(path string, form url.Values, want int, files ...[]byte) *httptest.ResponseRecorder {
+	b.t.Helper()
 	var body bytes.Buffer
 	m := multipart.NewWriter(&body)
 	for k, values := range form {
@@ -50,12 +61,10 @@ func (b *browser) upload(path string, form url.Values, file []byte, want int) *h
 			_ = m.WriteField(k, v)
 		}
 	}
-	name := ""
-	if file != nil {
-		name = "photo"
+	for _, file := range files {
+		part, _ := m.CreateFormFile("image", "original-filename.png")
+		_, _ = part.Write(file)
 	}
-	part, _ := m.CreateFormFile("image", name)
-	_, _ = part.Write(file)
 	m.Close()
 	r := httptest.NewRequest("POST", path, &body)
 	r.Header.Set("Content-Type", m.FormDataContentType())
@@ -99,7 +108,23 @@ func TestProductForms(t *testing.T) {
 		t.Fatal(location)
 	}
 	contains(t, b.get(public), `<h2>Ny fell</h2><p class="product-description">`+"Linje 1\nLinje 2</p>")
-	image1 := b.uploadedImage(public)
+	productID, err := strconv.ParseInt(id, 10, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	photos := func() []store.ProductPhoto {
+		t.Helper()
+		list, err := store.New(b.app.db).ProductPhotos(t.Context(), productID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return list
+	}
+	first := photos()
+	if len(first) != 1 {
+		t.Fatal(first)
+	}
+	image1 := "/products/" + first[0].Image
 	for file, width := range map[string]int{image1: fullSize, thumb(image1): thumbSize} {
 		w := b.request("GET", file, nil, 200)
 		img, err := jpeg.Decode(w.Body)
@@ -117,18 +142,47 @@ func TestProductForms(t *testing.T) {
 	b.upload(admin+"/"+id, form, nil, 303)
 	contains(t, b.get(public), `<h2>Endret fell</h2><p class="product-description">`, image1)
 
-	b.upload(admin+"/"+id, form, pngFile(t, 10, 10), 303)
-	image2 := b.uploadedImage(public)
-	b.request("GET", image1, nil, 404)
-	b.request("GET", image2, nil, 200)
+	firstID := strconv.FormatInt(first[0].ID, 10)
+	form.Set("photo_snapshot", firstID)
+	form["photo_order"] = []string{"new", firstID, "new"}
+	b.uploadPhotos(admin+"/"+id, form, 400, pngFile(t, 10, 10), []byte("not an image"))
+	if got := photos(); !slices.Equal(got, first) {
+		t.Fatal("invalid upload changed the gallery", got)
+	}
+	b.uploadPhotos(admin+"/"+id, form, 303, pngFile(t, 10, 10), pngFile(t, 20, 10))
+	gallery := photos()
+	if len(gallery) != 3 || gallery[1].ID != first[0].ID {
+		t.Fatal("wrong photo order", gallery)
+	}
+	image2 := "/products/" + gallery[0].Image
+	image3 := "/products/" + gallery[2].Image
+	body := b.get(public)
+	contains(t, body, `data-gallery-step="-1"`, `data-gallery-step="1"`, "Bilde 1 av 3", `name="image" multiple`, `class="photo-preview"`,
+		`src="`+thumb(image2)+`"`, `src="`+thumb(image3)+`"`)
+	if strings.Contains(body, "original-filename.png") || strings.Contains(body, `name="price"`) || strings.Contains(body, `<p class="price">`) {
+		t.Fatal("editor exposed a filename or product price field")
+	}
+	if strings.Index(body, thumb(image2)) >= strings.Index(body, thumb(image1)) || strings.Index(body, thumb(image1)) >= strings.Index(body, thumb(image3)) {
+		t.Fatal("incorrect public photo order")
+	}
 
-	form.Set("remove_image", "1")
+	// An older edit must not remove or reorder photos added in the meantime.
+	form["photo_order"] = []string{firstID}
+	b.upload(admin+"/"+id, form, nil, 409)
+
+	form.Set("photo_snapshot", (productView{Photos: gallery}).PhotoSnapshot())
+	form["photo_order"] = []string{strconv.FormatInt(gallery[2].ID, 10), firstID}
 	b.upload(admin+"/"+id, form, nil, 303)
+	if got := photos(); len(got) != 2 || got[0].ID != gallery[2].ID || got[1].ID != first[0].ID {
+		t.Fatal("reorder and removal did not persist", got)
+	}
+	b.request("GET", image1, nil, 200)
 	b.request("GET", image2, nil, 404)
-	form.Del("remove_image")
+	b.request("GET", image3, nil, 200)
 
-	b.upload(admin+"/"+id, form, pngFile(t, 10, 10), 303)
 	b.request("POST", admin+"/"+id+"/delete", form, 303)
+	b.request("GET", image1, nil, 404)
+	b.request("GET", image3, nil, 404)
 	b.request("POST", admin+"/"+id+"/delete", form, 404)
 	if strings.Contains(b.get(public), "Endret fell") {
 		t.Fatal("not deleted")
@@ -193,15 +247,6 @@ func TestMoveProduct(t *testing.T) {
 	check()
 }
 
-func (b *browser) uploadedImage(path string) string {
-	b.t.Helper()
-	m := regexp.MustCompile(`data-image="(/products/uploads/[^"]+[.]jpg)"`).FindStringSubmatch(b.get(path))
-	if m == nil {
-		b.t.Fatal("no uploaded image")
-	}
-	return m[1]
-}
-
 func TestImageOrientation(t *testing.T) {
 	var b bytes.Buffer
 	if err := jpeg.Encode(&b, testImage(80, 40), nil); err != nil {
@@ -239,14 +284,14 @@ func TestAdoptImages(t *testing.T) {
 		}
 		return n
 	}
-	const stored = "SELECT count(*) FROM products p JOIN product_images i ON i.name=p.image"
+	const stored = "SELECT count(*) FROM product_photos p JOIN product_images i ON i.name=p.image"
 	if n := count(b, stored); n != 16 {
 		t.Fatal("seeded images", n)
 	}
 	// Return to the state of a database from before images were stored in it.
 	// One image is unknown and one was removed by an admin.
-	if _, err := b.app.db.Exec(`DELETE FROM product_images; UPDATE products SET image=replace(image,'uploads/','');
- UPDATE products SET image='unknown.webp' WHERE id=1; UPDATE products SET image='' WHERE id=3`); err != nil {
+	if _, err := b.app.db.Exec(`DELETE FROM product_images; UPDATE product_photos SET image=replace(image,'uploads/','');
+ UPDATE product_photos SET image='unknown.webp' WHERE product_id=1; DELETE FROM product_photos WHERE product_id=3`); err != nil {
 		t.Fatal(err)
 	}
 	b.app.db.Close()
@@ -255,7 +300,7 @@ func TestAdoptImages(t *testing.T) {
 		if n := count(b, stored); n != 15 {
 			t.Fatal("adopted images", n)
 		}
-		if n := count(b, "SELECT count(*) FROM products WHERE id=3 AND image=''"); n != 1 {
+		if n := count(b, "SELECT count(*) FROM product_photos WHERE product_id=3"); n != 0 {
 			t.Fatal("removed image came back")
 		}
 		if got := b.request("GET", "/products/uploads/5-1.thumb.webp", nil, 200).Header().Get("Content-Type"); got != "image/webp" {

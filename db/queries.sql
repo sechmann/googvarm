@@ -6,8 +6,8 @@ SELECT * FROM products WHERE category_id = ? ORDER BY position, id;
 
 -- name: CreateProduct :one
 -- New products go last in their category.
-INSERT INTO products (category_id, name, description, image, position)
-VALUES (sqlc.arg(category_id), sqlc.arg(name), sqlc.arg(description), sqlc.arg(image),
+INSERT INTO products (category_id, name, description, position)
+VALUES (sqlc.arg(category_id), sqlc.arg(name), sqlc.arg(description),
     (SELECT coalesce(max(p.position), 0) + 1 FROM products p WHERE p.category_id = sqlc.arg(category_id)))
 RETURNING id;
 
@@ -15,13 +15,25 @@ RETURNING id;
 UPDATE products SET position=? WHERE id=?;
 
 -- name: UpdateProduct :execrows
--- A null image keeps the current one.
-UPDATE products SET name=sqlc.arg(name), description=sqlc.arg(description),
-    image=coalesce(sqlc.narg(image), image)
+UPDATE products SET name=sqlc.arg(name), description=sqlc.arg(description)
 WHERE id=sqlc.arg(id) AND category_id=sqlc.arg(category_id);
 
 -- name: DeleteProduct :execrows
 DELETE FROM products WHERE id=? AND category_id=?;
+
+-- name: ProductPhotos :many
+SELECT * FROM product_photos WHERE product_id=? ORDER BY position;
+
+-- name: CategoryPhotos :many
+SELECT photo.* FROM product_photos photo JOIN products p ON p.id=photo.product_id
+WHERE p.category_id=? ORDER BY photo.product_id, photo.position;
+
+-- name: DeleteProductPhotos :exec
+DELETE FROM product_photos WHERE product_id=?;
+
+-- name: AddProductPhoto :exec
+INSERT INTO product_photos (id, product_id, position, image)
+VALUES (nullif(CAST(sqlc.arg(id) AS INTEGER), 0), sqlc.arg(product_id), sqlc.arg(position), sqlc.arg(image));
 
 -- name: AddProductImage :exec
 INSERT INTO product_images (name, "full", thumb) VALUES (?, ?, ?);
@@ -33,13 +45,13 @@ SELECT "full" FROM product_images WHERE name=?;
 SELECT thumb FROM product_images WHERE name=?;
 
 -- name: BundledImages :many
-SELECT DISTINCT image FROM products WHERE image <> '' AND image NOT LIKE 'uploads/%';
+SELECT DISTINCT image FROM product_photos WHERE image NOT LIKE 'uploads/%';
 
 -- name: RenameProductImage :exec
-UPDATE products SET image=sqlc.arg(new_name) WHERE image=sqlc.arg(old_name);
+UPDATE product_photos SET image=sqlc.arg(new_name) WHERE image=sqlc.arg(old_name);
 
 -- name: PruneProductImages :exec
-DELETE FROM product_images WHERE name NOT IN (SELECT image FROM products);
+DELETE FROM product_images WHERE name NOT IN (SELECT image FROM product_photos);
 
 -- name: ListCourses :many
 SELECT c.* FROM courses c JOIN course_sessions s ON s.course_id = c.id

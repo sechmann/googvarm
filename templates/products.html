@@ -10,8 +10,15 @@
       <input type="hidden" name="_csrf" value="{{.CSRF}}">
       <label class="form-field"><span class="form-label">Navn *</span><input type="text" name="name" value="{{.Name}}" maxlength="200" required></label>
       <label class="form-field"><span class="form-label">Beskrivelse</span><textarea name="description" rows="6" maxlength="5000">{{.Description}}</textarea></label>
-      <label class="form-field"><span class="form-label">{{if .Image}}Bytt bilde{{else}}Bilde{{end}} (JPEG, PNG eller WebP, maks 20 MB)</span><input type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
-      {{if .Image}}<label><input type="checkbox" name="remove_image" value="1"> Fjern bildet</label>{{end}}
+      <div class="photo-editor" data-max-photos="{{maxProductPhotos}}">
+        <input type="hidden" name="photo_snapshot" value="{{.PhotoSnapshot}}">
+        <ol class="photo-previews" aria-label="Produktbilder">{{range .Photos}}{{template "photoEditorRow" .}}{{end}}</ol>
+        <label class="form-field"><span class="form-label">Legg til bilder</span>
+          <input type="file" name="image" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="{{$id}}-photo-help">
+        </label>
+        <small id="{{$id}}-photo-help">JPEG, PNG eller WebP. Maks {{maxProductPhotos}} bilder, 20 MB per bilde og 40 MB per lagring.</small>
+        <p class="photo-status" role="status"></p>
+      </div>
       <div class="modal-actions">
         <button type="button" class="btn-secondary" commandfor="{{$id}}" command="close">Avbryt</button>
         <button type="submit" class="btn-primary">Lagre</button>
@@ -22,4 +29,45 @@
       <button type="submit" class="btn-danger">Slett produkt</button>
     </form>{{end}}
   </dialog>
+</div>{{end}}
+
+{{define "photoEditorRow"}}<li>
+  <input type="hidden" name="photo_order" value="{{if .}}{{.ID}}{{else}}new{{end}}">
+  <img class="photo-preview" {{if .}}src="/products/{{thumb .Image}}" loading="lazy"{{end}} width="160" height="120" alt="">
+  <span class="photo-cover">Forsidebilde</span>
+  <div class="photo-actions" hidden>
+    <button type="button" class="btn-edit" data-photo-action="earlier" aria-label="Flytt bilde frem">↑</button>
+    <button type="button" class="btn-edit" data-photo-action="later" aria-label="Flytt bilde tilbake">↓</button>
+    <button type="button" class="btn-edit" data-photo-action="remove" aria-label="Fjern bilde">Fjern</button>
+  </div>
+</li>{{end}}
+
+{{define "productPhotos"}}
+{{$dialog := printf "product-gallery-%d" .ID}}
+{{$count := len .Photos}}
+<div class="product-image-wrap" data-gallery>
+  <div class="gallery-track" {{if gt $count 1}}tabindex="0" role="region" aria-label="Bilder av {{.Name}}"{{end}}>
+    {{range .Photos}}<button class="gallery-slide lightbox-trigger" type="button" aria-label="Vis stort bilde av {{$.Name}}" commandfor="{{$dialog}}" command="show-modal">
+      <img class="product-image lightbox-thumb" width="400" height="300" loading="lazy" src="/products/{{thumb .Image}}" alt="{{$.Name}}">
+    </button>{{end}}
+  </div>
+  {{if gt $count 1}}{{template "galleryControls" $count}}{{end}}
+</div>
+<dialog id="{{$dialog}}" class="product-lightbox" closedby="any" aria-label="Bilder av {{.Name}}" data-gallery>
+  <header class="lightbox-header">
+    <button type="button" class="btn-secondary" commandfor="{{$dialog}}" command="close" autofocus>Lukk</button>
+  </header>
+  <div class="gallery-track" {{if gt $count 1}}tabindex="0" role="region" aria-label="Bilder av {{.Name}}"{{end}}>
+    {{range .Photos}}<div class="gallery-slide">
+      <img class="lightbox-full" width="800" height="600" loading="lazy" src="/products/{{.Image}}" alt="{{$.Name}}">
+    </div>{{end}}
+  </div>
+  {{if gt $count 1}}{{template "galleryControls" $count}}{{end}}
+</dialog>
+{{end}}
+
+{{define "galleryControls"}}<div class="gallery-controls" hidden>
+  <button type="button" class="btn-edit" data-gallery-step="-1">← Forrige</button>
+  <span class="gallery-position" role="status">Bilde 1 av {{.}}</span>
+  <button type="button" class="btn-edit" data-gallery-step="1">Neste →</button>
 </div>{{end}}

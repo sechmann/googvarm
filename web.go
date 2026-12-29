@@ -38,14 +38,15 @@ type application struct {
 
 func newApp(db *sql.DB, cfg config) (*application, error) {
 	funcs := template.FuncMap{
-		"shortDate":    shortDate,
-		"last":         func(i, length int) bool { return i == length-1 },
-		"thumb":        thumb,
-		"emptyContact": func() contact { return contact{Kind: "email"} },
-		"emptyYarn":    func() priceCategory { return priceCategory{Items: []store.PriceItem{{}}} },
-		"emptyProduct": func() store.Product { return store.Product{} },
-		"editor":       func(p page, c course) editorView { return editorView{c, p.CSRF, p.ShowPast} },
-		"productEditor": func(p page, v store.Product) productEditorView {
+		"shortDate":        shortDate,
+		"last":             func(i, length int) bool { return i == length-1 },
+		"thumb":            thumb,
+		"emptyContact":     func() contact { return contact{Kind: "email"} },
+		"emptyYarn":        func() priceCategory { return priceCategory{Items: []store.PriceItem{{}}} },
+		"emptyProduct":     func() productView { return productView{} },
+		"maxProductPhotos": func() int { return maxProductPhotos },
+		"editor":           func(p page, c course) editorView { return editorView{c, p.CSRF, p.ShowPast} },
+		"productEditor": func(p page, v productView) productEditorView {
 			return productEditorView{v, p.CSRF, p.Slug}
 		},
 	}
@@ -109,7 +110,7 @@ type editorView struct {
 }
 
 type productEditorView struct {
-	store.Product
+	productView
 	CSRF, Slug string
 }
 
@@ -119,7 +120,7 @@ type page struct {
 	Admin, ShowPast                                       bool
 	Nav                                                   []section
 	Sidebar                                               []link
-	Products                                              []store.Product
+	Products                                              []productView
 	Seasons                                               []season
 	New                                                   course
 	PriceList                                             priceList
@@ -236,7 +237,7 @@ func (a *application) routes() http.Handler {
 		h.Set("X-Frame-Options", "DENY")
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
 		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-		h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src https://www.google.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")
+		h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; frame-src https://www.google.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'")
 		h.Set("Cache-Control", "private, no-store")
 		protected.ServeHTTP(w, r)
 	})

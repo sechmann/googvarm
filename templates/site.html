@@ -8,6 +8,7 @@
   {{if eq .View "price-list"}}<link rel="stylesheet" href="/yarn-print.css" media="print">{{end}}
   <link rel="preload" href="/logo.svg" as="image">
   <script defer src="/site.js"></script>
+  {{if eq .View "products"}}<script defer src="/products.js"></script>{{end}}
 </head>
 <body>
   <header>
@@ -72,9 +73,7 @@
 <h1>{{.Title}}</h1>
 {{if .Admin}}<div class="product-admin-bar">{{template "productEditor" (productEditor . emptyProduct)}}</div>{{end}}
 {{range $i, $product := .Products}}<article id="product-{{.ID}}">
-  {{if .Image}}<div class="product-image-wrap"><button class="lightbox-trigger" type="button" aria-label="Vis stort bilde: {{.Name}}" data-image="/products/{{.Image}}" commandfor="lightbox" command="show-modal">
-    <img class="product-image lightbox-thumb" width="400" height="300" loading="lazy" src="/products/{{thumb .Image}}" alt="{{.Name}}">
-  </button></div>{{end}}
+  {{if .Photos}}{{template "productPhotos" .}}{{end}}
   <h2>{{.Name}}</h2>{{if .Description}}<p class="product-description">{{.Description}}</p>{{end}}
   {{if $.Admin}}<div class="product-actions">{{template "productEditor" (productEditor $ .)}}
     <form method="post" action="/admin/produkter/{{$.Slug}}/{{.ID}}/move">
@@ -84,4 +83,5 @@
     </form>
   </div>{{end}}
 </article>{{else}}<p>Ingen produkter</p>{{end}}
-<dialog id="lightbox" closedby="any" aria-label="Stort bilde"><button class="lightbox-trigger" commandfor="lightbox" command="close" aria-label="Lukk"><img class="lightbox-full" alt=""></button></dialog>{{end}}
+{{if .Admin}}<template id="new-product-photo">{{template "photoEditorRow"}}</template>{{end}}
+{{end}}
