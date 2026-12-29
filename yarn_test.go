@@ -186,3 +186,33 @@ func TestSheepskinPriceList(t *testing.T) {
 	contains(t, b.get(public), "1900,-", "Høst 26 · Klipping av saueskinn + 150,-")
 	contains(t, b.get("/side/garn"), "Pris pr. 15.05.2024", "<h2>Askeladden</h2>")
 }
+
+func TestFeltingWoolPriceList(t *testing.T) {
+	b := fresh(t)
+	const slug = "prisliste-ull-til-toving"
+	const public, admin = "/side/" + slug, "/admin/" + slug
+	contains(t, b.get(public),
+		`href="/yarn-print.css" media="print"`, `class="yarn-print-columns yarn-print-columns--single"`,
+		"Ull og silke til toving og spinning", "Kardet C1", "63,-", "160cm Glorex", "369,-", "Kardebånd til lafting")
+	b.request("POST", admin, url.Values{}, 403)
+	token := b.login()
+	contains(t, b.get(public), `action="/admin/prisliste-ull-til-toving"`)
+
+	list, err := loadPriceList(t.Context(), b.app.db, slug)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list.Categories) != 1 || len(list.Categories[0].Items) != 32 {
+		t.Fatal("expected all 32 source rows")
+	}
+	items := list.Categories[0].Items
+	if items[27].Name != "Dukketrikot" || items[28].Name != "Dukketrikot" {
+		t.Fatal("expected the source's ditto marks to expand to Dukketrikot")
+	}
+	items[0].Price = "65,-"
+	if to := b.request("POST", admin, yarnForm(token, list), 303).Header().Get("Location"); to != public {
+		t.Fatal(to)
+	}
+	b.cookie = nil
+	contains(t, b.get(public), `<span class="yarn-price">65,-</span>`)
+}

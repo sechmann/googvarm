@@ -194,6 +194,7 @@ func (a *application) routes() http.Handler {
 	a.registerPriceList(pages, "garn", "Garn")
 	a.registerPriceList(pages, "prisliste-saueskinn", "Prisliste saueskinn")
 	a.registerPriceList(pages, "prisliste-skinnfellutstyr", "Prisliste skinnfellutstyr")
+	a.registerPriceList(pages, "prisliste-ull-til-toving", "Prisliste ull til toving")
 	pages.HandleFunc("GET /side/{slug}", func(w http.ResponseWriter, r *http.Request) {
 		title, _ := navigation(r.URL.Path)
 		if title == "" {
