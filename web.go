@@ -105,7 +105,10 @@ var nav = []section{
 		{"Ull til toving", "/products/ull-til-toving"},
 		{"Prisliste ull til toving", "/side/prisliste-ull-til-toving"},
 	}},
-	{link{"Garn", "/side/garn"}, nil},
+	{link{"Garn", "/products/garn"}, []link{
+		{"Garn", "/products/garn"},
+		{"Prisliste garn", "/side/garn"},
+	}},
 	{link{"Ullsåler", "/products/ullsaler"}, nil},
 	{link{"Kurs", "/side/kurs"}, nil}, {link{"Kontakt", "/kontakt"}, nil},
 }

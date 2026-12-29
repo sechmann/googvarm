@@ -47,6 +47,10 @@ func TestYarn(t *testing.T) {
 		t.Fatal(to)
 	}
 	body := b.get(public)
+	contains(t, body,
+		`aria-label="Undersider"><a href="/products/garn">Garn</a>`,
+		`href="/side/garn" aria-current="page">Prisliste garn</a>`)
+	contains(t, b.get("/products/garn"), `href="/side/garn">Prisliste garn</a>`)
 	contains(t, body, "Pris pr. 15.05.2024", "<h2>Askeladden</h2>", "350m, 175m, 117m",
 		`<td role="cell" class="yarn-name">Lovikka 0,6</td><td role="cell" class="yarn-detail">natur, grå 60 m</td><td role="cell" class="yarn-amount">100 g</td><td role="cell" class="yarn-price">183,-</td>`)
 	if strings.Contains(body, "<textarea") || strings.Contains(body, "Lagre") || strings.Count(body, "yarn-table--read") != 9 {
@@ -64,6 +68,9 @@ func TestYarn(t *testing.T) {
 
 	b.request("POST", admin, url.Values{}, 403)
 	token := b.login()
+	contains(t, b.get("/products/garn"), `action="/admin/produkter/garn"`)
+	b.upload("/admin/produkter/garn", url.Values{"_csrf": {token}, "name": {"Prøvegarn"}}, nil, 303)
+	contains(t, b.get("/products/garn"), "<h2>Prøvegarn</h2>")
 	y, _ := loadPriceList(t.Context(), b.app.db, "garn")
 	// Saving without edits changes nothing.
 	b.request("POST", admin, yarnForm(token, y), 303)
