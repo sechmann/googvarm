@@ -81,7 +81,11 @@ type section struct {
 
 var nav = []section{
 	{link{"Hjem", "/"}, nil},
-	{link{"Saueskinn", "/products/saueskinn"}, []link{{"Vask av saueskinn", "https://www.granberggarveri.no/tips-og-raad"}, {"Prisliste saueskinn", "/side/prisliste-saueskinn"}}},
+	{link{"Saueskinn", "/products/saueskinn"}, []link{
+		{"Saueskinn", "/products/saueskinn"},
+		{"Vask av saueskinn", "https://www.granberggarveri.no/tips-og-raad"},
+		{"Prisliste saueskinn", "/side/prisliste-saueskinn"},
+	}},
 	{link{"Skinnprodukter", "/skinnprodukter"}, []link{
 		{"Skinnfeller", "/products/skinnfeller"},
 		{"Prisliste skinnfellutstyr", "/side/prisliste-skinnfellutstyr"},
@@ -97,7 +101,10 @@ var nav = []section{
 		{"Sittunderlag", "/products/sittunderlag"},
 		{"Diverse", "/products/diverse"},
 	}},
-	{link{"Ull til toving", "/products/ull-til-toving"}, []link{{"Prisliste ull til toving", "/side/prisliste-ull-til-toving"}}},
+	{link{"Ull til toving", "/products/ull-til-toving"}, []link{
+		{"Ull til toving", "/products/ull-til-toving"},
+		{"Prisliste ull til toving", "/side/prisliste-ull-til-toving"},
+	}},
 	{link{"Garn", "/side/garn"}, nil},
 	{link{"Ullsåler", "/products/ullsaler"}, nil},
 	{link{"Kurs", "/side/kurs"}, nil}, {link{"Kontakt", "/kontakt"}, nil},

@@ -129,8 +129,13 @@ func TestPublic(t *testing.T) {
 		`Ulvedalsveien 150, 2020 Skedsmokorset<span class="external-link-icon" aria-hidden="true">`,
 		`href="mailto:britha@googvarm.no">britha@googvarm.no</a>`)
 	contains(t, b.get("/products/saueskinn"),
+		`aria-label="Undersider"><a href="/products/saueskinn" aria-current="page">Saueskinn</a>`,
 		`href="https://www.granberggarveri.no/tips-og-raad" target="_blank" rel="noopener">Vask av saueskinn<span class="external-link-icon" aria-hidden="true">`,
 		`href="/side/prisliste-saueskinn">Prisliste saueskinn</a>`)
+	contains(t, b.get("/side/prisliste-saueskinn"),
+		`aria-label="Undersider"><a href="/products/saueskinn">Saueskinn</a>`)
+	contains(t, b.get("/side/prisliste-ull-til-toving"),
+		`aria-label="Undersider"><a href="/products/ull-til-toving">Ull til toving</a>`)
 	contains(t, b.get("/products/skinnfeller"), "lightbox-trigger")
 	babyBags := b.get("/products/babyposer")
 	contains(t, babyBags, `id="product-6"`)
