@@ -125,13 +125,16 @@ func TestPublic(t *testing.T) {
 	b.request("GET", "/toving", nil, 301)
 	b.request("GET", "/saueskinn", nil, 301)
 	contains(t, b.get("/"), "10.00-18.00", "Go' og varm")
-	contains(t, b.get("/kontakt"), "Kart til", "10–18")
+	contains(t, b.get("/kontakt"), "Kart til", "10–18",
+		`Ulvedalsveien 150, 2020 Skedsmokorset<span class="external-link-icon" aria-hidden="true">`,
+		`href="mailto:britha@googvarm.no">britha@googvarm.no</a>`)
 	contains(t, b.get("/products/saueskinn"),
-		`href="https://www.granberggarveri.no/tips-og-raad" target="_blank" rel="noopener">Vask av saueskinn</a>`,
+		`href="https://www.granberggarveri.no/tips-og-raad" target="_blank" rel="noopener">Vask av saueskinn<span class="external-link-icon" aria-hidden="true">`,
 		`href="/side/prisliste-saueskinn">Prisliste saueskinn</a>`)
 	contains(t, b.get("/products/skinnfeller"), "lightbox-trigger")
 	all := b.get("/side/kurs?vis=tidligere")
-	contains(t, all, "Plantefargekurs", "tel:+4792621297", "kl. 10–15", "12/1")
+	contains(t, all, "Plantefargekurs", "tel:+4792621297", "kl. 10–15", "12/1",
+		`Påmelding (event.checkin.no)<span class="external-link-icon" aria-hidden="true">`)
 	if strings.Count(all, `class="kurs-row"`) != 23 || strings.Contains(all, "btn-edit") || strings.Contains(all, "ZgotmplZ") {
 		t.Fatal("unexpected seed page")
 	}

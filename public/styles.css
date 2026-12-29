@@ -64,6 +64,19 @@ body {
   border-color: var(--color-sienna);
 }
 
+.external-link-icon {
+  font: normal 0.9em/1 system-ui, sans-serif;
+}
+
+.external-link-description {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .logo {
   text-align: center;
   padding: 1rem;

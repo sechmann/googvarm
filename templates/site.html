@@ -12,11 +12,11 @@
 </head>
 <body>
   <header>
-    <div class="header-bar"><a href="tel:+4792621297">92 62 12 97</a><span>TIR/TOR 10:00-18:00</span><a class="header-address" href="https://goo.gl/maps/g26t1xp4ph33bN4G7">Ulvedalsveien 150, 2020 Skedsmokorset</a></div>
+    <div class="header-bar"><a href="tel:+4792621297">92 62 12 97</a><span>TIR/TOR 10:00-18:00</span><a class="header-address" href="https://goo.gl/maps/g26t1xp4ph33bN4G7">Ulvedalsveien 150, 2020 Skedsmokorset{{template "externalLinkIcon" false}}</a></div>
     <div class="logo"><img src="/logo.svg" fetchpriority="high" alt="Go og varm" width="346" height="125"></div>
     <nav class="site-nav" aria-label="Hovedmeny">{{range .Nav}}<a href="{{.Path}}"{{if eq .Path $.CurrentPath}} aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>
   </header>
-  {{if .Sidebar}}<div class="page-with-sidebar"><nav class="sidebar" aria-label="Undersider">{{range .Sidebar}}<a href="{{.Path}}"{{if .External}} target="_blank" rel="noopener"{{end}}{{if eq .Path $.CurrentPath}} aria-current="page"{{end}}>{{.Label}}</a>{{end}}</nav>{{end}}
+  {{if .Sidebar}}<div class="page-with-sidebar"><nav class="sidebar" aria-label="Undersider">{{range .Sidebar}}<a href="{{.Path}}"{{if .External}} target="_blank" rel="noopener"{{end}}{{if eq .Path $.CurrentPath}} aria-current="page"{{end}}>{{.Label}}{{if .External}}{{template "externalLinkIcon" true}}{{end}}</a>{{end}}</nav>{{end}}
   <main>
     {{if eq .View "home"}}{{template "home" .}}
     {{else if eq .View "contact"}}{{template "contact" .}}
@@ -63,7 +63,7 @@
 <h1>Kontakt</h1>
 <p class="contact-intro">Gårdsbutikken er åpen tirsdag og torsdag kl. 10–18, eller etter avtale.</p>
 <div class="contact-card"><dl class="contact-list">
-  <dt>Adresse</dt><dd><a href="https://goo.gl/maps/g26t1xp4ph33bN4G7">Ulvedalsveien 150, 2020 Skedsmokorset</a></dd>
+  <dt>Adresse</dt><dd><a href="https://goo.gl/maps/g26t1xp4ph33bN4G7">Ulvedalsveien 150, 2020 Skedsmokorset{{template "externalLinkIcon" false}}</a></dd>
   <dt>Telefon</dt><dd><a href="tel:+4792621297">+47 92 62 12 97</a></dd>
   <dt>E-post</dt><dd><a href="mailto:britha@googvarm.no">britha@googvarm.no</a></dd>
 </dl></div>
@@ -85,3 +85,5 @@
 </article>{{else}}<p>Ingen produkter</p>{{end}}
 {{if .Admin}}<template id="new-product-photo">{{template "photoEditorRow"}}</template>{{end}}
 {{end}}
+
+{{define "externalLinkIcon"}}<span class="external-link-icon" aria-hidden="true">&#8239;↗</span><span class="external-link-description">{{if .}} (åpnes i ny fane){{else}} (ekstern lenke){{end}}</span>{{end}}

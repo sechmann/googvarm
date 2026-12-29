@@ -28,7 +28,7 @@
         {{with .Arranger}}<div class="kurs-arranger">{{.}}</div>{{end}}
         {{with .Venue}}<div class="kurs-venue">{{.}}</div>{{end}}
         {{with .Contacts}}<div class="kurs-contact">{{range .}}
-          {{if .Href}}<a class="kurs-contact-item" {{if eq .Kind "phone"}}href="tel:{{.Href}}"{{else}}href="{{.Href}}"{{end}} {{if eq .Kind "link"}}target="_blank" rel="noopener"{{end}}>{{or .Label .Value}}</a>
+          {{if .Href}}<a class="kurs-contact-item" {{if eq .Kind "phone"}}href="tel:{{.Href}}"{{else}}href="{{.Href}}"{{end}} {{if eq .Kind "link"}}target="_blank" rel="noopener"{{end}}>{{or .Label .Value}}{{if eq .Kind "link"}}{{template "externalLinkIcon" true}}{{end}}</a>
           {{else}}<span class="kurs-contact-item">{{or .Label .Value}}</span>{{end}}
         {{end}}</div>{{end}}
         {{with .Notes}}<div class="kurs-notes">{{.}}</div>{{end}}
