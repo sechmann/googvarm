@@ -33,12 +33,9 @@ func thumb(filename string) string {
 
 func parseProduct(f url.Values) (product, error) {
 	get := func(k string) string { return strings.TrimSpace(strings.ReplaceAll(f.Get(k), "\r\n", "\n")) }
-	p := product{Product: store.Product{Name: get("name"), Price: get("price"), Description: get("description")}, RemoveImage: f.Get("remove_image") != ""}
+	p := product{Product: store.Product{Name: get("name"), Description: get("description")}, RemoveImage: f.Get("remove_image") != ""}
 	if validate.Var(p.Name, "required,max=200") != nil {
 		return p, userError("Navnet må inneholde 1 til 200 tegn.")
-	}
-	if validate.Var(p.Price, "max=200") != nil {
-		return p, userError("Prisen kan ha maks 200 tegn.")
 	}
 	if validate.Var(p.Description, "max=5000") != nil {
 		return p, userError("Beskrivelsen kan ha maks 5000 tegn.")
@@ -82,13 +79,13 @@ func (p *product) save(ctx context.Context, db *sql.DB) error {
 		}
 	}
 	if p.ID == 0 {
-		p.ID, err = q.CreateProduct(ctx, store.CreateProductParams{CategoryID: p.CategoryID, Name: p.Name, Price: p.Price, Description: p.Description, Image: p.Image})
+		p.ID, err = q.CreateProduct(ctx, store.CreateProductParams{CategoryID: p.CategoryID, Name: p.Name, Description: p.Description, Image: p.Image})
 		if err != nil {
 			return err
 		}
 	} else {
 		image := sql.NullString{String: p.Image, Valid: p.Full != nil || p.RemoveImage}
-		n, err := q.UpdateProduct(ctx, store.UpdateProductParams{ID: p.ID, CategoryID: p.CategoryID, Name: p.Name, Price: p.Price, Description: p.Description, Image: image})
+		n, err := q.UpdateProduct(ctx, store.UpdateProductParams{ID: p.ID, CategoryID: p.CategoryID, Name: p.Name, Description: p.Description, Image: image})
 		if err != nil {
 			return err
 		}

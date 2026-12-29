@@ -75,7 +75,6 @@ type Product struct {
 	ID          int64  `json:"id"`
 	CategoryID  int64  `json:"category_id"`
 	Name        string `json:"name"`
-	Price       string `json:"price"`
 	Description string `json:"description"`
 	Image       string `json:"image"`
 	Position    int64  `json:"position"`

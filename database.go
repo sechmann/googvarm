@@ -190,7 +190,7 @@ func (s seedData) install(db *sql.DB) error {
 		}
 	}
 	for _, p := range s.Products {
-		if _, err = tx.Exec(`INSERT INTO products(id,category_id,name,price,description,image) VALUES(?,?,?,?,?,?)`, p.ID, p.CategoryID, p.Name, p.Price, p.Description, p.Image); err != nil {
+		if _, err = tx.Exec(`INSERT INTO products(id,category_id,name,description,image) VALUES(?,?,?,?,?)`, p.ID, p.CategoryID, p.Name, p.Description, p.Image); err != nil {
 			return err
 		}
 	}

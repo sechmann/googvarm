@@ -6,8 +6,8 @@ SELECT * FROM products WHERE category_id = ? ORDER BY position, id;
 
 -- name: CreateProduct :one
 -- New products go last in their category.
-INSERT INTO products (category_id, name, price, description, image, position)
-VALUES (sqlc.arg(category_id), sqlc.arg(name), sqlc.arg(price), sqlc.arg(description), sqlc.arg(image),
+INSERT INTO products (category_id, name, description, image, position)
+VALUES (sqlc.arg(category_id), sqlc.arg(name), sqlc.arg(description), sqlc.arg(image),
     (SELECT coalesce(max(p.position), 0) + 1 FROM products p WHERE p.category_id = sqlc.arg(category_id)))
 RETURNING id;
 
@@ -16,7 +16,7 @@ UPDATE products SET position=? WHERE id=?;
 
 -- name: UpdateProduct :execrows
 -- A null image keeps the current one.
-UPDATE products SET name=sqlc.arg(name), price=sqlc.arg(price), description=sqlc.arg(description),
+UPDATE products SET name=sqlc.arg(name), description=sqlc.arg(description),
     image=coalesce(sqlc.narg(image), image)
 WHERE id=sqlc.arg(id) AND category_id=sqlc.arg(category_id);
 

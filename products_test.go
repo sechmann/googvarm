@@ -81,8 +81,8 @@ func TestProductForms(t *testing.T) {
 	b.upload(admin, url.Values{"name": {"X"}}, nil, 403)
 	contains(t, b.get(public), "+ Nytt produkt", "Rediger produkt", "Slett produkt")
 
-	form := url.Values{"_csrf": {token}, "name": {"Ny fell"}, "price": {""}, "description": {"Linje 1\r\nLinje 2"}}
-	for key, invalid := range map[string]string{"name": " ", "price": strings.Repeat("x", 201), "description": strings.Repeat("x", 5001)} {
+	form := url.Values{"_csrf": {token}, "name": {"Ny fell"}, "description": {"Linje 1\r\nLinje 2"}}
+	for key, invalid := range map[string]string{"name": " ", "description": strings.Repeat("x", 5001)} {
 		original := form.Get(key)
 		form.Set(key, invalid)
 		contains(t, b.upload(admin, form, nil, 400).Body.String(), "Kunne ikke lagre produktet", `href="`+public+`"`)
@@ -114,9 +114,8 @@ func TestProductForms(t *testing.T) {
 	b.request("POST", "/admin/produkter/babyposer/"+id+"/delete", form, 404)
 
 	form.Set("name", "Endret fell")
-	form.Set("price", "100,-")
 	b.upload(admin+"/"+id, form, nil, 303)
-	contains(t, b.get(public), `<h2>Endret fell</h2><p class="price">100,-</p>`, image1)
+	contains(t, b.get(public), `<h2>Endret fell</h2><p class="product-description">`, image1)
 
 	b.upload(admin+"/"+id, form, pngFile(t, 10, 10), 303)
 	image2 := b.uploadedImage(public)

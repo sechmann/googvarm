@@ -212,8 +212,8 @@ func (q *Queries) CreateCourse(ctx context.Context, arg CreateCourseParams) (int
 }
 
 const createProduct = `-- name: CreateProduct :one
-INSERT INTO products (category_id, name, price, description, image, position)
-VALUES (?1, ?2, ?3, ?4, ?5,
+INSERT INTO products (category_id, name, description, image, position)
+VALUES (?1, ?2, ?3, ?4,
     (SELECT coalesce(max(p.position), 0) + 1 FROM products p WHERE p.category_id = ?1))
 RETURNING id
 `
@@ -221,7 +221,6 @@ RETURNING id
 type CreateProductParams struct {
 	CategoryID  int64  `json:"category_id"`
 	Name        string `json:"name"`
-	Price       string `json:"price"`
 	Description string `json:"description"`
 	Image       string `json:"image"`
 }
@@ -231,7 +230,6 @@ func (q *Queries) CreateProduct(ctx context.Context, arg CreateProductParams) (i
 	row := q.db.QueryRowContext(ctx, createProduct,
 		arg.CategoryID,
 		arg.Name,
-		arg.Price,
 		arg.Description,
 		arg.Image,
 	)
@@ -444,7 +442,7 @@ func (q *Queries) ProductThumb(ctx context.Context, name string) ([]byte, error)
 }
 
 const products = `-- name: Products :many
-SELECT id, category_id, name, price, description, image, position FROM products WHERE category_id = ? ORDER BY position, id
+SELECT id, category_id, name, description, image, position FROM products WHERE category_id = ? ORDER BY position, id
 `
 
 func (q *Queries) Products(ctx context.Context, categoryID int64) ([]Product, error) {
@@ -460,7 +458,6 @@ func (q *Queries) Products(ctx context.Context, categoryID int64) ([]Product, er
 			&i.ID,
 			&i.CategoryID,
 			&i.Name,
-			&i.Price,
 			&i.Description,
 			&i.Image,
 			&i.Position,
@@ -614,14 +611,13 @@ func (q *Queries) UpdateCourse(ctx context.Context, arg UpdateCourseParams) (int
 }
 
 const updateProduct = `-- name: UpdateProduct :execrows
-UPDATE products SET name=?1, price=?2, description=?3,
-    image=coalesce(?4, image)
-WHERE id=?5 AND category_id=?6
+UPDATE products SET name=?1, description=?2,
+    image=coalesce(?3, image)
+WHERE id=?4 AND category_id=?5
 `
 
 type UpdateProductParams struct {
 	Name        string         `json:"name"`
-	Price       string         `json:"price"`
 	Description string         `json:"description"`
 	Image       sql.NullString `json:"image"`
 	ID          int64          `json:"id"`
@@ -632,7 +628,6 @@ type UpdateProductParams struct {
 func (q *Queries) UpdateProduct(ctx context.Context, arg UpdateProductParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, updateProduct,
 		arg.Name,
-		arg.Price,
 		arg.Description,
 		arg.Image,
 		arg.ID,
