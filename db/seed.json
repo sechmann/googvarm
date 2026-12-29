@@ -95,7 +95,7 @@
     },
     {
       "id": 9,
-      "category_id": 6,
+      "category_id": 17,
       "name": "Barnetøfler",
       "description": "Barnetøfler 0-1 år. Barnetøfler 1-2 år.",
       "image": "9-1.webp"
@@ -109,35 +109,35 @@
     },
     {
       "id": 11,
-      "category_id": 6,
+      "category_id": 20,
       "name": "Hjertepute",
       "description": "Sydd av pelssauskinn",
       "image": "11-1.webp"
     },
     {
       "id": 12,
-      "category_id": 6,
+      "category_id": 19,
       "name": "Pulsvarmere",
       "description": "Varme pulsvarmere av pelssauskinn med eller uten trykk",
       "image": "12-1.webp"
     },
     {
       "id": 13,
-      "category_id": 6,
+      "category_id": 20,
       "name": "Pute",
       "description": "God sofapute i pelssauskinn med tavlebragd. Ca. 45x45 cm. Kan bestille farge etter ønske.",
       "image": "13-1.webp"
     },
     {
       "id": 14,
-      "category_id": 6,
+      "category_id": 20,
       "name": "Pute med trykt skinn",
       "description": "",
       "image": ""
     },
     {
       "id": 15,
-      "category_id": 6,
+      "category_id": 20,
       "name": "Stor pute",
       "description": "Stor god pute av pelssauskinn med tavlebragd. Ca. 50x70cm.",
       "image": "15-1.webp"

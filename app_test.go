@@ -132,6 +132,20 @@ func TestPublic(t *testing.T) {
 		`href="https://www.granberggarveri.no/tips-og-raad" target="_blank" rel="noopener">Vask av saueskinn<span class="external-link-icon" aria-hidden="true">`,
 		`href="/side/prisliste-saueskinn">Prisliste saueskinn</a>`)
 	contains(t, b.get("/products/skinnfeller"), "lightbox-trigger")
+	babyBags := b.get("/products/babyposer")
+	contains(t, babyBags, `id="product-6"`)
+	for _, slug := range []string{"vest", "skinnvotter", "skinnluer", "tofler", "skinnkrager", "pulsvanter", "skinnputer", "sittunderlag", "diverse"} {
+		href := `href="/products/` + slug + `"`
+		_, rest, found := strings.Cut(babyBags, href)
+		if !found {
+			t.Fatalf("missing or out-of-order category %s", slug)
+		}
+		babyBags = rest
+	}
+	contains(t, b.get("/products/tofler"), `id="product-9"`, "<h2>Barnetøfler</h2>")
+	contains(t, b.get("/products/pulsvanter"), `id="product-12"`, "<h2>Pulsvarmere</h2>")
+	contains(t, b.get("/products/skinnputer"), "<h2>Hjertepute</h2>", "<h2>Stor pute</h2>")
+	contains(t, b.get("/products/diverse"), "<h2>Boa</h2>")
 	all := b.get("/side/kurs?vis=tidligere")
 	contains(t, all, "Plantefargekurs", "tel:+4792621297", "kl. 10–15", "12/1",
 		`Påmelding (event.checkin.no)<span class="external-link-icon" aria-hidden="true">`)
